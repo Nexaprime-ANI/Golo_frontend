@@ -1,10 +1,12 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useEffect, useState, useRef, Suspense } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useSearchParams } from "next/navigation";
-import { getAllAds, getNearbyAds, searchAds, trackAdView, trackAdContactClick } from "../lib/api/ads";;
+import { getAllAds, getNearbyAds, searchAds, trackAdView, trackAdContactClick } from "../lib/api/ads";
+import { useApiQuery } from "../lib/hooks/useApiQuery";
 import { useAuth } from "../context/AuthContext";
 import AuthRequiredModal from "./AuthRequiredModal";
 import { normalizeAppPath } from "../lib/path";
@@ -84,9 +86,6 @@ function assignBentoLayout(adsList) {
 function RecentListingsContent() {
     const searchParams = useSearchParams();
     const pathname = normalizeAppPath(usePathname());
-    const [ads, setAds] = useState([]);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState("");
     const [sortValue, setSortValue] = useState("createdAt_desc");
     const [userLocation, setUserLocation] = useState(() => {
         if (typeof window !== "undefined") {
@@ -130,84 +129,81 @@ function RecentListingsContent() {
         }
     }, []);
 
-    useEffect(() => {
-        async function fetchAds() {
-            try {
-                setLoading(true);
-                const [sortBy, sortOrder] = sortValue.split("_");
-                const resolvedLat = (manualLatitude !== null || location) ? manualLatitude : userLocation?.lat;
-                const resolvedLng = (manualLongitude !== null || location) ? manualLongitude : userLocation?.lng;
+    const resolvedLat = (manualLatitude !== null || location) ? manualLatitude : userLocation?.lat;
+    const resolvedLng = (manualLongitude !== null || location) ? manualLongitude : userLocation?.lng;
 
-                let response;
-                // Choja should show the full public feed by default.
-                // Use nearby ads only when the user explicitly selects Nearby.
-                if (sortValue === "distance_asc" && resolvedLat && resolvedLng) {
-                    response = await getNearbyAds({
-                        lat: resolvedLat,
-                        lng: resolvedLng,
-                        category,
-                        page: 1,
-                        limit: 50
-                    });
-                } else if (q || location || category || resolvedLat || resolvedLng) {
-                    response = await searchAds({
-                        q,
-                        category,
-                        location,
-                        sortBy,
-                        sortOrder,
-                        lat: resolvedLat || undefined,
-                        lng: resolvedLng || undefined,
-                        page: 1,
-                        limit: 50,
-                    });
-                } else {
-                    response = await getAllAds({
-                        page: 1,
-                        limit: 50,
-                        sortBy,
-                        sortOrder,
-                    });
-                }
+    const queryKey = [
+        'choja_recent_listings',
+        q || '',
+        category || '',
+        location || '',
+        sortValue || '',
+        resolvedLat || '',
+        resolvedLng || ''
+    ];
 
-                if (response.success) {
-                    const adsList = response.data?.ads || response.data || [];
-                    setAds(adsList);
-                } else {
-                    setError("Could not load listings.");
-                    setAds([]);
-                }
-            } catch (err) {
-                console.error("Error fetching ads:", err);
-                setError("Failed to load listings.");
-                setAds([]);
-            } finally {
-                setLoading(false);
+    const { data: response, error: queryError, isLoading } = useApiQuery(
+        queryKey,
+        async () => {
+            const [sortBy, sortOrder] = sortValue.split("_");
+            if (sortValue === "distance_asc" && resolvedLat && resolvedLng) {
+                return getNearbyAds({
+                    lat: resolvedLat,
+                    lng: resolvedLng,
+                    category,
+                    page: 1,
+                    limit: 50
+                });
+            } else if (q || location || category || resolvedLat || resolvedLng) {
+                return searchAds({
+                    q,
+                    category,
+                    location,
+                    sortBy,
+                    sortOrder,
+                    lat: resolvedLat || undefined,
+                    lng: resolvedLng || undefined,
+                    page: 1,
+                    limit: 50,
+                });
+            } else {
+                return getAllAds({
+                    page: 1,
+                    limit: 50,
+                    sortBy,
+                    sortOrder,
+                });
             }
+        },
+        {
+            dedupingInterval: 4000,
         }
-        fetchAds();
-    }, [q, category, location, sortValue, userLocation, manualLatitude, manualLongitude]);
+    );
+
+    const ads = (response?.success ? (response.data?.ads || response.data || []) : []);
+    const loading = isLoading && ads.length === 0;
+    const error = queryError ? "Failed to load listings." : (response && !response.success ? "Could not load listings." : "");
 
     const layoutAds = assignBentoLayout(ads);
 
     return (
         <section className="w-full pt-4 pb-10">
 
-            {/* Compact count + sort bar */}
-            <div className="w-full px-6 lg:px-8 mb-6 flex items-center justify-between gap-3 flex-wrap">
-                <p className="text-sm text-gray-400 font-medium">
-                    {loading ? "Loading…" : ads.length > 0
-                        ? `${ads.length} ad${ads.length !== 1 ? "s" : ""}`
-                        : "No ads found"}
-                    {q && <span> for &quot;{q}&quot;</span>}
-                    {location && <span>{q ? " in " : " for "}&quot;{location}&quot;</span>}
-                </p>
+            {/* Compact sort bar (ad count removed as requested) */}
+            <div className={`w-full px-4 sm:px-6 lg:px-8 mb-6 flex items-center ${(q || location || loading || (!loading && ads.length === 0)) ? "justify-between" : "justify-end"} gap-3 flex-wrap`}>
+                {(q || location || loading || (!loading && ads.length === 0)) && (
+                    <p className="text-sm text-gray-500 font-medium">
+                        {loading ? "Loading…" : ads.length === 0 ? "No ads found" : ""}
+                        {q && <span>{ads.length > 0 ? "Results for " : ""}&quot;{q}&quot;</span>}
+                        {location && <span>{q ? " in " : (ads.length > 0 ? "Results in " : "")}&quot;{location}&quot;</span>}
+                    </p>
+                )}
                 <div className="flex items-center gap-2">
-                    <label className="text-xs text-gray-400 font-semibold">Sort:</label>
+                    <label className="text-xs text-gray-500 font-semibold">Sort:</label>
                     <select
                         value={sortValue}
                         onChange={e => setSortValue(e.target.value)}
-                        className="border border-gray-200 rounded-xl px-3.5 py-2 text-xs font-semibold text-gray-700 bg-white cursor-pointer"
+                        className="border border-gray-200 rounded-xl px-3.5 py-2 text-xs font-semibold text-gray-700 bg-white cursor-pointer shadow-sm hover:border-gray-300 transition"
                     >
                         {SORT_OPTIONS.map(o => (
                             <option key={o.value} value={o.value}>{o.label}</option>
@@ -217,7 +213,7 @@ function RecentListingsContent() {
             </div>
 
             {loading && (
-                <div className="w-full px-6 lg:px-8">
+                <div className="w-full px-4 sm:px-6 lg:px-8">
                     <div className="grid grid-cols-12 auto-rows-[220px] gap-6 grid-flow-row grid-flow-dense">
                         {Array.from({ length: 8 }).map((_, i) => (
                             <div
@@ -245,7 +241,7 @@ function RecentListingsContent() {
             )}
 
             {!loading && !error && ads.length > 0 && (
-                <div className="w-full px-6 lg:px-8">
+                <div className="w-full px-4 sm:px-6 lg:px-8">
                     <GridPackerContainer>
                         {layoutAds.map((ad, index) => {
                             const cls = `${ad.col} ${ad.row}`;
@@ -275,7 +271,7 @@ function RecentListingsContent() {
 export default function RecentListings() {
     return (
         <Suspense fallback={
-            <div className="w-full px-6 lg:px-8 py-10">
+            <div className="w-full px-4 sm:px-6 lg:px-8 py-10">
                 <div className="grid grid-cols-12 auto-rows-[220px] gap-6">
                     {Array.from({ length: 8 }).map((_, i) => (
                         <div
@@ -416,7 +412,7 @@ function GridPackerContainer({ children }) {
     }, [children]);
 
     return (
-        <div ref={containerRef} className="grid grid-cols-12 auto-rows-[220px] gap-6" style={{ position: 'relative' }}>
+        <div ref={containerRef} className="grid grid-cols-12 auto-rows-[220px] gap-4 sm:gap-6" style={{ position: 'relative' }}>
             {children}
         </div>
     );
@@ -436,18 +432,16 @@ function MultiImageAd({ ad, className, isAuthenticated, onRequireAuth }) {
         return () => clearInterval(interval);
     }, [images.length]);
 
-    const handleCardClick = () => {
-        const targetId = ad.adId || ad._id;
-        if (targetId) {
-            trackAdView(targetId);
-            router.push(`/product/${targetId}`);
-        }
-    };
+    const targetId = ad.adId || ad._id;
+    const targetUrl = targetId ? `/product/${targetId}` : "#";
 
     return (
-        <div
-            onClick={handleCardClick}
-            className={`relative rounded-3xl overflow-hidden group cursor-pointer shadow-sm hover:shadow-2xl transition ${className}`}
+        <Link
+            href={targetUrl}
+            onClick={() => {
+                if (targetId) trackAdView(targetId);
+            }}
+            className={`relative block rounded-3xl overflow-hidden group cursor-pointer shadow-sm hover:shadow-2xl transition ${className}`}
             data-colspan={getColSpanFromClass(ad.col)}
             data-rowspan={getRowSpanFromClass(ad.row)}
         >
@@ -475,6 +469,7 @@ function MultiImageAd({ ad, className, isAuthenticated, onRequireAuth }) {
                 <div className="flex gap-3 mt-4">
                     <button
                         onClick={(e) => {
+                            e.preventDefault();
                             e.stopPropagation();
                             if (!isAuthenticated) {
                                 onRequireAuth();
@@ -489,6 +484,7 @@ function MultiImageAd({ ad, className, isAuthenticated, onRequireAuth }) {
                     </button>
                     <button
                         onClick={(e) => {
+                            e.preventDefault();
                             e.stopPropagation();
                             if (!isAuthenticated) {
                                 onRequireAuth();
@@ -513,7 +509,7 @@ function MultiImageAd({ ad, className, isAuthenticated, onRequireAuth }) {
                     />
                 ))}
             </div>
-        </div>
+        </Link>
     );
 }
 
@@ -521,18 +517,16 @@ function SingleImageAd({ ad, className, isAuthenticated, onRequireAuth }) {
     const router = useRouter();
     const image = ad.images && ad.images[0] ? getSafeImageSrc(ad.images[0]) : "/images/placeholder.webp";
 
-    const handleCardClick = () => {
-        const targetId = ad.adId || ad._id;
-        if (targetId) {
-            trackAdView(targetId);
-            router.push(`/product/${targetId}`);
-        }
-    };
+    const targetId = ad.adId || ad._id;
+    const targetUrl = targetId ? `/product/${targetId}` : "#";
 
     return (
-        <div
-            onClick={handleCardClick}
-            className={`relative rounded-3xl overflow-hidden group cursor-pointer shadow-sm hover:shadow-xl transition ${className}`}
+        <Link
+            href={targetUrl}
+            onClick={() => {
+                if (targetId) trackAdView(targetId);
+            }}
+            className={`relative block rounded-3xl overflow-hidden group cursor-pointer shadow-sm hover:shadow-xl transition ${className}`}
             data-colspan={getColSpanFromClass(ad.col)}
             data-rowspan={getRowSpanFromClass(ad.row)}
         >
@@ -555,6 +549,7 @@ function SingleImageAd({ ad, className, isAuthenticated, onRequireAuth }) {
                 <div className="flex gap-2 mt-3">
                     <button
                         onClick={(e) => {
+                            e.preventDefault();
                             e.stopPropagation();
                             if (!isAuthenticated) {
                                 onRequireAuth();
@@ -569,6 +564,7 @@ function SingleImageAd({ ad, className, isAuthenticated, onRequireAuth }) {
                     </button>
                     <button
                         onClick={(e) => {
+                            e.preventDefault();
                             e.stopPropagation();
                             if (!isAuthenticated) {
                                 onRequireAuth();
@@ -583,25 +579,23 @@ function SingleImageAd({ ad, className, isAuthenticated, onRequireAuth }) {
                     </button>
                 </div>
             </div>
-        </div>
+        </Link>
     );
 }
 
 function TextAd({ ad, className, isAuthenticated, onRequireAuth }) {
     const router = useRouter();
 
-    const handleCardClick = () => {
-        const targetId = ad.adId || ad._id;
-        if (targetId) {
-            trackAdView(targetId);
-            router.push(`/product/${targetId}`);
-        }
-    };
+    const targetId = ad.adId || ad._id;
+    const targetUrl = targetId ? `/product/${targetId}` : "#";
 
     return (
-        <div
-            onClick={handleCardClick}
-            className={`bg-white rounded-3xl p-6 shadow-sm hover:shadow-xl transition cursor-pointer flex flex-col justify-between ${className}`}
+        <Link
+            href={targetUrl}
+            onClick={() => {
+                if (targetId) trackAdView(targetId);
+            }}
+            className={`bg-white rounded-3xl p-6 shadow-sm hover:shadow-xl transition cursor-pointer flex flex-col justify-between block ${className}`}
             data-colspan={getColSpanFromClass(ad.col)}
             data-rowspan={getRowSpanFromClass(ad.row)}
         >
@@ -629,6 +623,7 @@ function TextAd({ ad, className, isAuthenticated, onRequireAuth }) {
                 </button>
                 <button
                     onClick={(e) => {
+                        e.preventDefault();
                         e.stopPropagation();
                         if (!isAuthenticated) {
                             onRequireAuth();
@@ -642,6 +637,6 @@ function TextAd({ ad, className, isAuthenticated, onRequireAuth }) {
                     Call
                 </button>
             </div>
-        </div>
+        </Link>
     );
 }

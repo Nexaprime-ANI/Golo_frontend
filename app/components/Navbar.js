@@ -1283,26 +1283,20 @@ function NavbarContent({
 
   return (
     <>
-      {/* SHARED GRADIENT LAYER — matches reference exactly:
-          colors: ["#f8a812", "#fad081", "#f8f6f265"], vertical, height 270,
-          sits behind both the header and the category bar below it so the
-          gradient is continuous with zero seam. */}
-      <div
-        aria-hidden="true"
-        style={{
-          height: 220,
-          position: "absolute",
-          top: 0,
-          left: 0,
-          right: 0,
-          zIndex: 0,
-          background:
-            "linear-gradient(180deg, #f8a812 0%, #fad081 50%, #f8f6f265 100%)",
-          pointerEvents: "none",
-        }}
-      />
+      {/* SHARED EXTENDED DISSOLVING GRADIENT LAYER for secondary pages (matches homepage stretch and seamless dissolve) */}
+      {pathname !== "/" && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute left-0 right-0 top-0 z-0"
+          style={{
+            height: "clamp(460px, 52vh, 560px)",
+            background:
+              "linear-gradient(180deg, #f8a812 0%, #f9be42 18%, #fad081 38%, #fce1a4 58%, rgba(253, 233, 185, 0.65) 74%, rgba(243, 243, 243, 0.45) 88%, rgba(243, 243, 243, 0) 100%)",
+          }}
+        />
+      )}
       <header
-        className="sticky top-0 z-[9999] py-4 px-4 md:py-4 md:px-8 border-0"
+        className="sticky top-0 z-[9999] py-3 px-4 md:py-4 md:px-8 border-0"
         style={{
           background: scrolled
             ? "linear-gradient(180deg, #f8a812 0%, #fad081 100%)"
@@ -1314,10 +1308,25 @@ function NavbarContent({
           marginBottom: -2,
         }}
       >
-        <div className="w-full h-[60px] flex items-center justify-between gap-3">
-          {/* LOGO TOGGLE PILLS */}
+        <div className="w-full h-[52px] md:h-[60px] flex items-center justify-between gap-3">
+          {/* MOBILE TOP LEFT: App Icon Circle */}
+          <Link
+            href="/"
+            className="flex md:hidden w-10 h-10 items-center justify-center rounded-full bg-white shadow-md transition-all duration-200 border border-gray-200/60 shrink-0"
+            aria-label="AjuBaju Home"
+          >
+            <img
+              src="/images/ajubaju-icon-green.png"
+              alt="AjuBaju Icon"
+              className="h-5 w-auto shrink-0 object-contain"
+              loading="eager"
+              draggable={false}
+            />
+          </Link>
+
+          {/* LOGO TOGGLE PILLS (Desktop only) */}
           {!isMerchantSurface ? (
-            <div className="flex min-w-0 shrink-0 items-center gap-2">
+            <div className="hidden md:flex min-w-0 shrink-0 items-center gap-2">
               <Link
                 href="/"
                 className={`flex h-11 w-[138px] items-center justify-center gap-2 rounded-full bg-white px-3 shadow-sm transition-all duration-200 border-2 ${
@@ -1343,7 +1352,7 @@ function NavbarContent({
               </Link>
               <Link
                 href="/choja"
-                className={`hidden h-11 w-[138px] items-center justify-center gap-2 rounded-full bg-white px-3 shadow-sm transition-all duration-200 sm:flex border-2 ${
+                className={`flex h-11 w-[138px] items-center justify-center gap-2 rounded-full bg-white px-3 shadow-sm transition-all duration-200 border-2 ${
                   isChojaActive
                     ? "border-[#157A4F] shadow-[0_2px_8px_rgba(21,122,79,0.18)]"
                     : "border-transparent hover:border-gray-200 hover:opacity-95"
@@ -1358,7 +1367,7 @@ function NavbarContent({
           ) : (
             <Link
               href={logoHref}
-              className="flex h-11 w-[138px] items-center justify-center gap-2 rounded-full bg-white px-3 shadow-sm transition-all duration-200 border-2 border-[#157A4F] shadow-[0_2px_8px_rgba(21,122,79,0.18)] hover:opacity-90"
+              className="hidden md:flex h-11 w-[138px] items-center justify-center gap-2 rounded-full bg-white px-3 shadow-sm transition-all duration-200 border-2 border-[#157A4F] shadow-[0_2px_8px_rgba(21,122,79,0.18)] hover:opacity-90"
             >
               <img
                 src="/images/ajubaju-icon.png"
@@ -1580,11 +1589,11 @@ function NavbarContent({
                   <button
                     type="button"
                     onClick={handleNotifBellClick}
-                    className="relative w-9 h-9 rounded-full flex items-center justify-center bg-white shadow-md hover:scale-105 transition"
+                    className="relative w-10 h-10 rounded-full flex items-center justify-center bg-white shadow-md hover:scale-105 transition border border-gray-200/60 shrink-0"
                     style={{ color: "#157A4F" }}
                     aria-label="Notifications"
                   >
-                    <Bell size={18} />
+                    <Bell size={20} />
                     {unreadCount > 0 && (
                       <span className="absolute -top-1 -right-1 h-5 w-5 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center">
                         {unreadCount > 9 ? "9+" : unreadCount}
@@ -1628,18 +1637,30 @@ function NavbarContent({
                                 
                                 let targetUrl = '/profile/notifications';
                                 
-                                const isOfferNotif = ['order_placed', 'order_accepted', 'order_rejected', 'new_offer', 'expiring_offer'].includes(notif.type);
-                                const isAdNotif = ['wishlist_add', 'wishlist_remove'].includes(notif.type);
-                                const referenceId = notif.offerId || notif.adId;
+                                if (notif.targetUrl) {
+                                  targetUrl = notif.targetUrl;
+                                } else if (notif.type === 'item_available') {
+                                  if (notif.productId) {
+                                    targetUrl = `/nearby-deals/product?id=${notif.productId}`;
+                                  } else if (notif.offerId) {
+                                    targetUrl = `/nearby-deals/deal?offerId=${notif.offerId}`;
+                                  } else if (notif.adId) {
+                                    targetUrl = `/product/${notif.adId}`;
+                                  }
+                                } else {
+                                  const isOfferNotif = ['order_placed', 'order_accepted', 'order_rejected', 'new_offer', 'expiring_offer'].includes(notif.type);
+                                  const isAdNotif = ['wishlist_add', 'wishlist_remove'].includes(notif.type);
+                                  const referenceId = notif.offerId || notif.adId;
 
-                                if (isOfferNotif && referenceId && referenceId !== 'order') {
-                                  targetUrl = `/nearby-deals/deal?offerId=${referenceId}`;
-                                } else if (isAdNotif && notif.adId) {
-                                  targetUrl = `/product/${notif.adId}`;
-                                } else if (notif.adId && !isOfferNotif) {
-                                  targetUrl = `/product/${notif.adId}`;
-                                } else if (notif.offerId) {
-                                  targetUrl = `/nearby-deals/deal?offerId=${notif.offerId}`;
+                                  if (isOfferNotif && referenceId && referenceId !== 'order') {
+                                    targetUrl = `/nearby-deals/deal?offerId=${referenceId}`;
+                                  } else if (isAdNotif && notif.adId) {
+                                    targetUrl = `/product/${notif.adId}`;
+                                  } else if (notif.adId && !isOfferNotif) {
+                                    targetUrl = `/product/${notif.adId}`;
+                                  } else if (notif.offerId) {
+                                    targetUrl = `/nearby-deals/deal?offerId=${notif.offerId}`;
+                                  }
                                 }
                                 
                                 router.push(targetUrl);
@@ -1691,9 +1712,9 @@ function NavbarContent({
                     onClick={handleProfileAvatarClick}
                     className="flex items-center gap-2 cursor-pointer"
                   >
-                    <div className="relative w-9 h-9">
+                    <div className="relative w-10 h-10 shrink-0">
                       <div
-                        className="w-9 h-9 rounded-full flex items-center justify-center shadow-md hover:scale-105 transition bg-white overflow-hidden border border-gray-200/60"
+                        className="w-10 h-10 rounded-full flex items-center justify-center shadow-md hover:scale-105 transition bg-white overflow-hidden border border-gray-200/60"
                         style={{ color: "#157A4F" }}
                       >
                         <img
@@ -1871,7 +1892,7 @@ function NavbarContent({
                 <div className="md:hidden relative" ref={profileRef}>
                   <button
                     onClick={() => setShowProfileMenu((prev) => !prev)}
-                    className="w-10 h-10 rounded-full flex items-center justify-center bg-gray-50 shadow-sm hover:bg-gray-100 transition-colors"
+                    className="w-10 h-10 rounded-full flex items-center justify-center bg-white shadow-md hover:bg-gray-50 border border-gray-200/60 transition-colors shrink-0"
                   >
                     <MoreVertical size={20} className="text-gray-600" />
                   </button>
@@ -1903,10 +1924,10 @@ function NavbarContent({
           </div>
         </div>
 
-        {/* MOBILE SEARCH + LOCATION ROW */}
-        <div className="-mx-4 px-4 py-2 md:hidden">
+        {/* MOBILE ROW 2: Search Bar */}
+        <div className="py-2 md:hidden">
           <div
-            className="relative mx-auto flex h-[46px] w-full max-w-[358px] items-center rounded-full bg-white px-4 shadow-[0_12px_30px_rgba(15,23,42,0.12)]"
+            className="relative flex h-[46px] w-full items-center rounded-full bg-white px-4 shadow-[0_12px_30px_rgba(15,23,42,0.12)]"
             ref={mobileSearchContainerRef}
           >
             <div className="flex min-w-0 flex-1 items-center">
@@ -1930,7 +1951,7 @@ function NavbarContent({
                   setShowSearchHistory(true);
                   setShowSuggestions(false);
                 }}
-                placeholder="Search for services,"
+                placeholder="Search for services..."
                 className="min-w-0 flex-1 bg-transparent text-[15px] font-medium text-[#1f2933] outline-none placeholder:text-[#85878b]"
               />
               <button
@@ -2012,10 +2033,10 @@ function NavbarContent({
             </div>
           </div>
         </div>
-        {/* Mobile surface-switch row replaces the old text-link nav row.
-            Border removed to keep the header-to-category-bar gradient seamless. */}
+
+        {/* MOBILE ROW 3: AjuBaju and CHOJA surface-switch buttons */}
         {!isMerchantSurface && (
-          <div className="-mx-4 flex gap-2 px-4 pb-2 pt-2 text-[14px] font-extrabold md:hidden">
+          <div className="flex gap-2 pt-1 pb-1.5 text-[14px] font-extrabold md:hidden">
             <Link
               href="/"
               className={`flex h-11 flex-1 items-center justify-center gap-2 rounded-full bg-white shadow-sm transition-all duration-200 border-2 ${
@@ -2054,6 +2075,7 @@ function NavbarContent({
             </Link>
           </div>
         )}
+
       </header>
 
       {voiceModalOpen && (

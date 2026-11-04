@@ -46,7 +46,7 @@ function PostAdContent() {
       type: "Service",
       time: "15m ago",
       image: "/images/template2.webp",
-      title: "New café opening this Sunday ☕",
+      title: "New café opening this Sunday",
       description:
         "Opening offer: Flat 20% off for first 3 days.",
       location1: "Model Town, 0.8km",
@@ -90,11 +90,10 @@ function PostAdContent() {
   }
 
   return (
-    <>
+    <main className="relative min-h-screen bg-transparent overflow-x-hidden">
       <Navbar />
 
-      <div className="bg-[#F8F6F2] min-h-screen">
-        <div className="relative z-10 max-w-7xl mx-auto px-6 py-16">
+      <div className="relative z-10 max-w-7xl mx-auto px-6 py-10 md:py-14">
 
           <div className="text-center">
             <h1 className="text-4xl font-bold text-[#157A4F]">
@@ -276,10 +275,9 @@ function PostAdContent() {
             ))}
           </div>
         </div>
-      </div>
 
       <Footer />
-    </>
+    </main>
   );
 }
 

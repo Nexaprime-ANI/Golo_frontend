@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ChevronLeft, ChevronRight, MapPin, Clock, Store, Tag } from "lucide-react";
@@ -10,6 +11,7 @@ import CategoryBar from "./components/CategoryBar";
 import Hero from "./components/Hero";
 import Footer from "./components/Footer";
 import { getHomepageRecommendations } from "./lib/api";
+import { useApiQuery } from "./lib/hooks/useApiQuery";
 
 function formatValidityText(endDate, fallbackText = "") {
   if (!endDate) return fallbackText;
@@ -32,7 +34,7 @@ function formatValidityText(endDate, fallbackText = "") {
 
 function SectionSkeleton({ title }) {
   return (
-    <section className="border-t border-[#bcc4cf] bg-[#f4f4f4] py-7 sm:py-10">
+    <section className="bg-[#f4f4f4] py-7 sm:py-10">
       <div className="mx-auto max-w-[1260px] px-4 lg:px-6">
         <div className="mb-5 h-8 w-56 animate-pulse rounded-full bg-[#e2e8f0]" />
         <div className="flex gap-4 overflow-hidden pb-2">
@@ -94,7 +96,7 @@ function SectionCarousel({ title, items, onItemClick }) {
   };
 
   return (
-    <section className="border-t border-[#bcc4cf] bg-[#f4f4f4] py-7 sm:py-10">
+    <section className="bg-[#f4f4f4] py-7 sm:py-10">
       <div className="mx-auto max-w-[1260px] px-4 lg:px-6">
         <h2 className="mb-5 text-[22px] font-semibold text-[#343943] sm:text-[28px]">
           {title}
@@ -128,101 +130,101 @@ function SectionCarousel({ title, items, onItemClick }) {
             className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2"
             style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
           >
-            {items.map((item) => (
-              <article
-                key={item.id}
-                onClick={() => onItemClick(item)}
-                className="group cursor-pointer flex-none snap-start overflow-hidden rounded-[14px] border border-[#e2e8f0] bg-white shadow-[0_2px_12px_rgba(15,23,42,0.06)] hover:shadow-[0_8px_24px_rgba(15,23,42,0.12)] transition-all duration-300 w-[260px] min-w-[260px] max-w-[260px] sm:w-[280px] sm:min-w-[280px] sm:max-w-[280px] md:w-[250px] md:min-w-[250px] md:max-w-[250px] lg:w-[280px] lg:min-w-[280px] lg:max-w-[280px] flex flex-col"
-              >
-                <div className="relative h-[150px] sm:h-[180px] w-full overflow-hidden bg-gray-100">
-                  <Image
-                    src={item.image}
-                    alt={item.title}
-                    fill
-                    className="object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
-                    unoptimized
-                  />
+            {items.map((item) => {
+              const itemUrl = (item.type === 'shop' || item.type === 'merchant')
+                ? (item.merchantId ? `/nearby-deals/store?merchantId=${encodeURIComponent(item.merchantId)}` : '#')
+                : (item.offerId ? `/nearby-deals/deal?offerId=${encodeURIComponent(item.offerId)}` : '#');
 
-                  {item.badge && (
-                    <span className="absolute left-2.5 top-2.5 rounded-md bg-[#ff6b00] px-2 py-0.5 text-[10px] sm:text-[11px] font-bold text-white shadow-sm flex items-center gap-1">
-                      <Tag size={10} className="stroke-[2.5]" />
-                      {item.badge}
-                    </span>
-                  )}
+              return (
+                <Link
+                  key={item.id}
+                  href={itemUrl}
+                  className="group cursor-pointer flex-none snap-start overflow-hidden rounded-[14px] border border-[#e2e8f0] bg-white shadow-[0_2px_12px_rgba(15,23,42,0.06)] hover:shadow-[0_8px_24px_rgba(15,23,42,0.12)] transition-all duration-300 w-[260px] min-w-[260px] max-w-[260px] sm:w-[280px] sm:min-w-[280px] sm:max-w-[280px] md:w-[250px] md:min-w-[250px] md:max-w-[250px] lg:w-[280px] lg:min-w-[280px] lg:max-w-[280px] flex flex-col block"
+                >
+                  <div className="relative h-[150px] sm:h-[180px] w-full overflow-hidden bg-gray-100">
+                    <Image
+                      src={item.image}
+                      alt={item.title}
+                      fill
+                      className="object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
+                      unoptimized
+                    />
 
-                  {item.validityText && (
-                    <div className="absolute right-2.5 bottom-2.5 rounded-full bg-black/65 backdrop-blur-sm px-2 py-0.5 text-[9px] sm:text-[10px] font-medium text-white flex items-center gap-1 shadow-sm max-w-[80%] truncate">
-                      <Clock size={10} className="shrink-0 text-[#f5b849]" />
-                      <span className="truncate">{item.validityText}</span>
-                    </div>
-                  )}
-                </div>
-
-                <div className="flex flex-1 flex-col justify-between bg-[#ffe1a3] p-3 sm:p-3.5 gap-1.5 min-h-[165px]">
-                  <div>
-                    <h3
-                      title={item.title}
-                      className="line-clamp-1 text-[14px] sm:text-[16px] font-bold leading-tight text-[#222730] tracking-tight group-hover:text-[#157A4F] transition-colors"
-                    >
-                      {item.title}
-                    </h3>
-
-                    {(item.storeName || item.merchantName) && (
-                      <div className="flex items-center gap-1 text-[11px] sm:text-[12px] font-semibold text-[#5c4a1e] truncate mt-1">
-                        <Store size={12} className="shrink-0 text-[#8c7438]" />
-                        <span className="truncate">{item.storeName || item.merchantName}</span>
-                      </div>
+                    {item.badge && (
+                      <span className="absolute left-2.5 top-2.5 rounded-md bg-[#ff6b00] px-2 py-0.5 text-[10px] sm:text-[11px] font-bold text-white shadow-sm flex items-center gap-1">
+                        <Tag size={10} className="stroke-[2.5]" />
+                        {item.badge}
+                      </span>
                     )}
 
-                    {item.location && (
-                      <div className="flex items-center gap-1 text-[10px] sm:text-[11px] text-[#786432] truncate mt-0.5">
-                        <MapPin size={11} className="shrink-0 text-[#d97706]" />
-                        <span className="truncate">{item.location}</span>
+                    {item.validityText && (
+                      <div className="absolute right-2.5 bottom-2.5 rounded-full bg-black/65 backdrop-blur-sm px-2 py-0.5 text-[9px] sm:text-[10px] font-medium text-white flex items-center gap-1 shadow-sm max-w-[80%] truncate">
+                        <Clock size={10} className="shrink-0 text-[#f5b849]" />
+                        <span className="truncate">{item.validityText}</span>
                       </div>
                     )}
                   </div>
 
-                  <div className="pt-1.5 border-t border-[#f0cf85]">
-                    <div className="flex items-baseline justify-between gap-1">
-                      {item.price !== null && item.price !== undefined && Number(item.price) > 0 ? (
-                        <div className="flex items-baseline gap-1.5 truncate">
-                          <span className="text-[15px] sm:text-[17px] font-extrabold text-[#157A4F]">
-                            ₹{Number(item.price).toLocaleString()}
-                          </span>
-                          {item.originalPrice && Number(item.originalPrice) > Number(item.price) && (
-                            <span className="text-[11px] sm:text-[12px] text-[#8c7438] line-through font-medium">
-                              ₹{Number(item.originalPrice).toLocaleString()}
-                            </span>
-                          )}
+                  <div className="flex flex-1 flex-col justify-between bg-[#ffe1a3] p-3 sm:p-3.5 gap-1.5 min-h-[165px]">
+                    <div>
+                      <h3
+                        title={item.title}
+                        className="line-clamp-1 text-[14px] sm:text-[16px] font-bold leading-tight text-[#222730] tracking-tight group-hover:text-[#157A4F] transition-colors"
+                      >
+                        {item.title}
+                      </h3>
+
+                      {(item.storeName || item.merchantName) && (
+                        <div className="flex items-center gap-1 text-[11px] sm:text-[12px] font-semibold text-[#5c4a1e] truncate mt-1">
+                          <Store size={12} className="shrink-0 text-[#8c7438]" />
+                          <span className="truncate">{item.storeName || item.merchantName}</span>
                         </div>
-                      ) : (
-                        <span className="text-[11px] sm:text-[12px] font-bold text-[#157A4F] truncate">
-                          {item.type === 'shop' || item.type === 'merchant' ? 'Visit Store' : 'Special Offer'}
-
-                        </span>
                       )}
 
-                      {item.discountPercent > 0 && (
-                        <span className="text-[10px] font-bold text-[#b45309] bg-[#fde68a] px-1.5 py-0.5 rounded shrink-0">
-                          {item.discountPercent}% OFF
-                        </span>
+                      {item.location && (
+                        <div className="flex items-center gap-1 text-[10px] sm:text-[11px] text-[#786432] truncate mt-0.5">
+                          <MapPin size={11} className="shrink-0 text-[#d97706]" />
+                          <span className="truncate">{item.location}</span>
+                        </div>
                       )}
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onItemClick(item);
-                      }}
-                      className="mt-2 h-8 sm:h-9 w-full rounded-[7px] bg-[#2f9d3c] hover:bg-[#258330] active:scale-[0.99] text-[12px] sm:text-[13px] font-semibold text-white transition flex items-center justify-center gap-1 shadow-sm"
-                    >
-                      <span>{item.buttonLabel}</span>
-                    </button>
+                    <div className="pt-1.5 border-t border-[#f0cf85]">
+                      <div className="flex items-baseline justify-between gap-1">
+                        {item.price !== null && item.price !== undefined && Number(item.price) > 0 ? (
+                          <div className="flex items-baseline gap-1.5 truncate">
+                            <span className="text-[15px] sm:text-[17px] font-extrabold text-[#157A4F]">
+                              ₹{Number(item.price).toLocaleString()}
+                            </span>
+                            {item.originalPrice && Number(item.originalPrice) > Number(item.price) && (
+                              <span className="text-[11px] sm:text-[12px] text-[#8c7438] line-through font-medium">
+                                ₹{Number(item.originalPrice).toLocaleString()}
+                              </span>
+                            )}
+                          </div>
+                        ) : (
+                          <span className="text-[11px] sm:text-[12px] font-bold text-[#157A4F] truncate">
+                            {item.type === 'shop' || item.type === 'merchant' ? 'Visit Store' : 'Special Offer'}
+                          </span>
+                        )}
+
+                        {item.discountPercent > 0 && (
+                          <span className="text-[10px] font-bold text-[#b45309] bg-[#fde68a] px-1.5 py-0.5 rounded shrink-0">
+                            {item.discountPercent}% OFF
+                          </span>
+                        )}
+                      </div>
+
+                      <span
+                        className="mt-2 h-8 sm:h-9 w-full rounded-[7px] bg-[#2f9d3c] group-hover:bg-[#258330] text-[12px] sm:text-[13px] font-semibold text-white transition flex items-center justify-center gap-1 shadow-sm"
+                      >
+                        <span>{item.buttonLabel}</span>
+                      </span>
+                    </div>
                   </div>
-                </div>
-              </article>
-            ))}
+                </Link>
+              );
+            })}
           </div>
         </div>
       </div>
@@ -232,8 +234,6 @@ function SectionCarousel({ title, items, onItemClick }) {
 
 function HomeContent() {
   const [searchQuery, setSearchQuery] = useState("");
-  const [dynamicSections, setDynamicSections] = useState([]);
-  const [isLoadingRows, setIsLoadingRows] = useState(true);
   const router = useRouter();
   const searchParams = useSearchParams();
   const { user, loading, getUserAccountType } = useAuth();
@@ -251,77 +251,63 @@ function HomeContent() {
     }
   }, [user, loading, router, getUserAccountType]);
 
-  useEffect(() => {
-    let cancelled = false;
+  // SWR Cached Query for instant navigation and smooth revalidation
+  const cacheKey = [
+    'homepage_recommendations',
+    selectedLocation || '',
+    selectedQuery || '',
+    lat || '',
+    lng || ''
+  ];
 
-    async function loadHomepageRows() {
-      setIsLoadingRows(true);
-      try {
-        const response = await getHomepageRecommendations({
-            location: selectedLocation || undefined,
-            q: selectedQuery || undefined,
-            lat: lat || undefined,
-            lng: lng || undefined,
-        });
-
-        if (cancelled) return;
-
-        if (Array.isArray(response)) {
-            const mappedSections = response.map(section => ({
-                ...section,
-                items: (section.products || []).map((p, index) => {
-                    const isShop = p.type === 'shop' || p.type === 'merchant';
-                    const storeName = p.storeName || p.merchant?.storeName || p.merchantStoreName || p.merchantName || p.merchant?.name || (isShop ? p.title : "");
-                    const location = p.storeLocation || p.merchantLocation || p.location || p.city || p.merchant?.storeLocation || p.merchant?.city || "";
-                    const price = p.price !== undefined && p.price !== null && p.price !== "" ? Number(p.price) : null;
-                    const originalPrice = p.originalPrice !== undefined && p.originalPrice !== null && p.originalPrice !== "" ? Number(p.originalPrice) : null;
-                    const discountPercent = p.discountPercent !== undefined && Number(p.discountPercent) > 0 
-                      ? Number(p.discountPercent) 
-                      : (price && originalPrice && originalPrice > price ? Math.round(((originalPrice - price) / originalPrice) * 100) : 0);
-                    const validityText = formatValidityText(p.endDate || p.validUntil || p.expiryDate || p.promotionExpiryText, "");
-
-                    return {
-                        id: p.id || p.offerId || p.merchantId || p.userId || `item-${index}`,
-                        offerId: p.offerId || p.id,
-                        merchantId: p.merchantId || p.merchant?.merchantId || p.userId,
-                        title: isShop ? (storeName || p.title || 'View Store') : (p.title || "Special Offer"),
-                        subtitle: p.description || p.subtitle || p.businessDescription || "",
-                        storeName,
-                        merchantName: storeName,
-                        location,
-                        price,
-                        originalPrice,
-                        discountPercent,
-                        validityText,
-                        image: p.imageUrl || p.profilePhoto || p.image || (Array.isArray(p.images) && p.images[0]) || "/images/placeholder.webp",
-                        badge: discountPercent > 0 ? `${discountPercent}% OFF` : (p.promoTag || p.badge || ""),
-                        buttonLabel: isShop ? "View Store" : "View Deal",
-                        type: p.type || 'deal'
-                    };
-                })
-            }));
-            
-            setDynamicSections(mappedSections.filter(s => s.items.length > 0));
-        } else {
-            setDynamicSections([]);
-        }
-      } catch (err) {
-        if (!cancelled) {
-          setDynamicSections([]);
-        }
-      } finally {
-        if (!cancelled) {
-          setIsLoadingRows(false);
-        }
-      }
+  const { data: rawSections, isLoading } = useApiQuery(
+    cacheKey,
+    () => getHomepageRecommendations({
+      location: selectedLocation || undefined,
+      q: selectedQuery || undefined,
+      lat: lat || undefined,
+      lng: lng || undefined,
+    }),
+    {
+      dedupingInterval: 5000,
     }
+  );
 
-    loadHomepageRows();
+  const dynamicSections = (Array.isArray(rawSections) ? rawSections : []).map(section => ({
+    ...section,
+    items: (section.products || []).map((p, index) => {
+      const isShop = p.type === 'shop' || p.type === 'merchant';
+      const storeName = p.storeName || p.merchant?.storeName || p.merchantStoreName || p.merchantName || p.merchant?.name || (isShop ? p.title : "");
+      const location = p.storeLocation || p.merchantLocation || p.location || p.city || p.merchant?.storeLocation || p.merchant?.city || "";
+      const price = p.price !== undefined && p.price !== null && p.price !== "" ? Number(p.price) : null;
+      const originalPrice = p.originalPrice !== undefined && p.originalPrice !== null && p.originalPrice !== "" ? Number(p.originalPrice) : null;
+      const discountPercent = p.discountPercent !== undefined && Number(p.discountPercent) > 0 
+        ? Number(p.discountPercent) 
+        : (price && originalPrice && originalPrice > price ? Math.round(((originalPrice - price) / originalPrice) * 100) : 0);
+      const validityText = formatValidityText(p.endDate || p.validUntil || p.expiryDate || p.promotionExpiryText, "");
 
-    return () => {
-      cancelled = true;
-    };
-  }, [selectedLocation, selectedQuery, lat, lng]);
+      return {
+        id: p.id || p.offerId || p.merchantId || p.userId || `item-${index}`,
+        offerId: p.offerId || p.id,
+        merchantId: p.merchantId || p.merchant?.merchantId || p.userId,
+        title: isShop ? (storeName || p.title || 'View Store') : (p.title || "Special Offer"),
+        subtitle: p.description || p.subtitle || p.businessDescription || "",
+        storeName,
+        merchantName: storeName,
+        location,
+        price,
+        originalPrice,
+        discountPercent,
+        validityText,
+        image: p.imageUrl || p.profilePhoto || p.image || (Array.isArray(p.images) && p.images[0]) || "/images/placeholder.webp",
+        badge: discountPercent > 0 ? `${discountPercent}% OFF` : (p.promoTag || p.badge || ""),
+        buttonLabel: isShop ? "View Store" : "View Deal",
+        type: p.type || 'deal'
+      };
+    })
+  })).filter(s => s.items.length > 0);
+
+  const isLoadingRows = isLoading && dynamicSections.length === 0;
 
   const handleShopClick = (item) => {
     if (!item?.merchantId) return;
@@ -341,14 +327,25 @@ function HomeContent() {
         }
       `}</style>
 
-      <main className="min-h-screen bg-[#f4f4f4]">
-        <Navbar searchQuery={searchQuery} setSearchQuery={setSearchQuery} />
-        <CategoryBar
-          variant="golocal"
-          preferredCategories={user?.preferredCategories || []}
+      <main className="min-h-screen bg-[#f4f4f4] relative overflow-x-hidden">
+        <h1 className="sr-only">AjuBaju - Best Local Deals, Store Offers, Discounts & Choja Classifieds</h1>
+        {/* Seamless Warm Golden-Yellow Gradient Layer — stretches downwards just before middle of screen and dissolves smoothly into #f4f4f4 */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute left-0 right-0 top-0 z-0"
+          style={{
+            height: "clamp(460px, 52vh, 560px)",
+            background:
+              "linear-gradient(180deg, #f8a812 0%, #f9be42 18%, #fad081 38%, #fce1a4 58%, rgba(253, 233, 185, 0.65) 74%, rgba(244, 244, 244, 0.45) 88%, #f4f4f4 100%)",
+          }}
         />
 
-        <div className="bg-[#f4c035]">
+        <div className="relative z-10">
+          <Navbar searchQuery={searchQuery} setSearchQuery={setSearchQuery} />
+          <CategoryBar
+            variant="golocal"
+            preferredCategories={user?.preferredCategories || []}
+          />
           <Hero />
         </div>
 

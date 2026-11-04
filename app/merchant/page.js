@@ -11,6 +11,7 @@ import {
   X, Mail, CheckCircle, Loader2
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import { sendMerchantRegistrationInvite } from "../lib/api";
 
 function FadeInScroll({ children, delay = 0, className = "" }) {
   return (
@@ -79,14 +80,7 @@ export default function MerchantLandingPage() {
     setInviteLoading(true);
     setInviteError("");
     try {
-      const apiBase = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3002";
-      const res = await fetch(`${apiBase}/merchant/send-registration-invite`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data?.message || "Failed to send email.");
+      await sendMerchantRegistrationInvite(email);
       setInviteSuccess(true);
     } catch (err) {
       setInviteError(err.message || "Something went wrong. Please try again.");
@@ -167,8 +161,9 @@ export default function MerchantLandingPage() {
                     <p className="text-gray-500 text-[13px] leading-relaxed mb-6">
                       We've sent a welcome email to <strong className="text-[#157a4f]">{inviteEmail}</strong> with your registration link. Please check your inbox (and spam folder).
                     </p>
-                    <div className="bg-[#f0faf5] border border-[#c3e6d4] rounded-xl px-4 py-3 text-[12px] text-[#0f5c3d] font-semibold mb-6">
-                      📧 Don't see it? Check your spam / promotions folder.
+                    <div className="bg-[#f0faf5] border border-[#c3e6d4] rounded-xl px-4 py-3 text-[12px] text-[#0f5c3d] font-semibold mb-6 flex items-center gap-2">
+                      <Mail size={15} className="text-[#157a4f] shrink-0" />
+                      <span>Don't see it? Check your spam / promotions folder.</span>
                     </div>
                     <button
                       onClick={closeInviteModal}

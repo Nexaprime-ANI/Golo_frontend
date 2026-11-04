@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect, useMemo } from "react";
 import { usePathname } from "next/navigation";
+import Link from "next/link";
 import {
   ChevronDown,
   Grid,
@@ -240,6 +241,35 @@ function CategoryBarContent({ variant = "choja", preferredCategories = [] }) {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
+  const getCategoryHref = (categoryName, sub = null) => {
+    if (variant === "golocal") {
+      const nextParams = new URLSearchParams();
+      nextParams.set("category", categoryName);
+
+      const currentParams =
+        typeof window !== "undefined"
+          ? new URLSearchParams(window.location.search)
+          : null;
+
+      const currentLocation = currentParams?.get("location");
+      if (currentLocation) {
+        nextParams.set("location", currentLocation);
+      }
+
+      const currentQuery = currentParams?.get("q");
+      if (currentQuery) {
+        nextParams.set("q", currentQuery);
+      }
+
+      return withFrontendBasePath(`/nearby-deals?${nextParams.toString()}`);
+    }
+
+    const encoded = encodeURIComponent(categoryName);
+    return sub
+      ? withFrontendBasePath(`/category/${encoded}?sub=${encodeURIComponent(sub)}`)
+      : withFrontendBasePath(`/category/${encoded}`);
+  };
+
   const navigateToCategory = (categoryName, sub = null) => {
     if (variant === "golocal") {
       const nextParams = new URLSearchParams();
@@ -319,9 +349,9 @@ function CategoryBarContent({ variant = "choja", preferredCategories = [] }) {
   const iconLabelGap = isMobile ? "3px" : "5px";
   const iconSize = isMobile ? "32px" : "40px";
   const iconGlyphSize = isMobile ? 15 : 18;
-  const labelMinHeight = isMobile ? "20px" : "26px";
-  const pillPadding = isMobile ? "6px 8px" : "9px 14px";
-  const pillWidth = isMobile ? "80px" : "104px";
+  const labelMinHeight = isMobile ? "18px" : "32px";
+  const pillPadding = isMobile ? "4px 2px" : "8px 6px";
+  const pillWidth = isMobile ? "70px" : "106px";
 
   return (
     <>
@@ -342,7 +372,7 @@ function CategoryBarContent({ variant = "choja", preferredCategories = [] }) {
           width: "100%",
           background: "transparent",
           position: "relative",
-          zIndex: 1,
+          zIndex: 10,
           border: "0 solid transparent",
           borderBottom: "0 solid transparent",
           boxShadow: "none",
@@ -380,26 +410,12 @@ function CategoryBarContent({ variant = "choja", preferredCategories = [] }) {
               const active = isCategoryActive(cat.name);
               const { bg, dark } = colorForCategory(cat.name);
               const IconComponent = iconMapForVariant[cat.name] || Package;
-              return (
-                <button
-                  key={cat.name}
-                  ref={(el) => (buttonRefs.current[cat.name] = el)}
-                  className="golo-category-pill"
-                  onClick={() => handleCategoryClick(cat)}
-                  style={{
-                    display: "flex",
-                    flexDirection: "column",
-                    alignItems: "center",
-                    justifyContent: "flex-start",
-                    gap: iconLabelGap,
-                    background: "transparent",
-                    border: "none",
-                    cursor: "pointer",
-                    width: pillWidth,
-                    flexShrink: 0,
-                    padding: pillPadding,
-                  }}
-                >
+              const isSingleWord = !cat.name.includes(" ");
+              const hasSubMenu = variant !== "golocal" && Boolean(cat.sub);
+              const categoryHref = getCategoryHref(cat.name);
+
+              const pillInner = (
+                <>
                   <span
                     style={{
                       width: iconSize,
@@ -414,13 +430,18 @@ function CategoryBarContent({ variant = "choja", preferredCategories = [] }) {
                     <IconComponent size={iconGlyphSize} color={dark} strokeWidth={2} />
                   </span>
                   <span
+                    className="golo-cat-label"
                     style={{
-                      display: "-webkit-box",
-                      WebkitLineClamp: 2,
+                      display: isMobile ? "flex" : (isSingleWord ? "block" : "-webkit-box"),
+                      alignItems: "center",
+                      justifyContent: "center",
+                      WebkitLineClamp: isMobile ? 1 : (isSingleWord ? 1 : 2),
                       WebkitBoxOrient: "vertical",
+                      whiteSpace: isMobile ? "nowrap" : (isSingleWord ? "nowrap" : "normal"),
                       overflow: "hidden",
                       textOverflow: "ellipsis",
-                      wordBreak: "break-word",
+                      wordBreak: "normal",
+                      overflowWrap: "normal",
                       fontSize: isMobile ? "11px" : "12.5px",
                       fontWeight: 700,
                       color: active ? "#157A4F" : "#1f2933",
@@ -429,30 +450,99 @@ function CategoryBarContent({ variant = "choja", preferredCategories = [] }) {
                       borderBottom: active ? "2px solid #157A4F" : "2px solid transparent",
                       paddingBottom: "2px",
                       width: "100%",
+                      maxWidth: "100%",
                       minHeight: labelMinHeight,
                     }}
                   >
-                    {cat.name}
+                    <span
+                      style={{
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                        whiteSpace: isMobile ? "nowrap" : (isSingleWord ? "nowrap" : "normal"),
+                        display: isMobile ? "inline-block" : "inline",
+                        maxWidth: "100%",
+                      }}
+                    >
+                      {cat.name}
+                    </span>
                     {variant !== "golocal" && cat.sub && (
                       <ChevronDown
                         size={11}
                         style={{
-                          display: "inline",
+                          display: "inline-block",
                           verticalAlign: "middle",
                           marginLeft: "2px",
+                          flexShrink: 0,
                           transition: "transform 0.2s",
                           transform: activeDropdown === cat.name ? "rotate(180deg)" : "none",
                         }}
                       />
                     )}
                   </span>
-                </button>
+                </>
+              );
+
+              if (hasSubMenu) {
+                return (
+                  <button
+                    key={cat.name}
+                    ref={(el) => (buttonRefs.current[cat.name] = el)}
+                    className="golo-category-pill"
+                    title={cat.name}
+                    onClick={() => handleCategoryClick(cat)}
+                    style={{
+                      display: "flex",
+                      flexDirection: "column",
+                      alignItems: "center",
+                      justifyContent: "flex-start",
+                      gap: iconLabelGap,
+                      background: "transparent",
+                      border: "none",
+                      cursor: "pointer",
+                      width: pillWidth,
+                      flexShrink: 0,
+                      padding: pillPadding,
+                    }}
+                  >
+                    {pillInner}
+                  </button>
+                );
+              }
+
+              return (
+                <Link
+                  key={cat.name}
+                  href={categoryHref}
+                  ref={(el) => (buttonRefs.current[cat.name] = el)}
+                  className="golo-category-pill"
+                  title={cat.name}
+                  onClick={() => {
+                    if (variant === "golocal") setGolocalActiveCategory(cat.name);
+                  }}
+                  style={{
+                    display: "flex",
+                    flexDirection: "column",
+                    alignItems: "center",
+                    justifyContent: "flex-start",
+                    gap: iconLabelGap,
+                    background: "transparent",
+                    textDecoration: "none",
+                    cursor: "pointer",
+                    width: pillWidth,
+                    flexShrink: 0,
+                    padding: pillPadding,
+                  }}
+                >
+                  {pillInner}
+                </Link>
               );
             })}
             
             {/* SEE ALL — static, always visible on the right */}
             <button
               onClick={() => setShowAllModal(true)}
+              title="See All Categories"
+              className="golo-category-pill"
               style={{
                 display: "flex",
                 flexDirection: "column",
@@ -482,13 +572,12 @@ function CategoryBarContent({ variant = "choja", preferredCategories = [] }) {
                 <Grid size={iconGlyphSize} />
               </span>
               <span 
+                className="golo-cat-label"
                 style={{ 
-                  display: "-webkit-box",
-                  WebkitLineClamp: 2,
-                  WebkitBoxOrient: "vertical",
+                  display: "block",
+                  whiteSpace: "nowrap",
                   overflow: "hidden",
                   textOverflow: "ellipsis",
-                  wordBreak: "break-word",
                   fontSize: isMobile ? "11px" : "12.5px", 
                   fontWeight: 700, 
                   color: "#1f2933",
@@ -497,6 +586,7 @@ function CategoryBarContent({ variant = "choja", preferredCategories = [] }) {
                   borderBottom: "2px solid transparent",
                   paddingBottom: "2px",
                   width: "100%",
+                  maxWidth: "100%",
                   minHeight: labelMinHeight,
                 }}
               >
@@ -527,27 +617,29 @@ function CategoryBarContent({ variant = "choja", preferredCategories = [] }) {
             }}
           >
             <style>{`@keyframes fadeDown { from{opacity:0;transform:translateY(-6px)} to{opacity:1;transform:translateY(0)} }`}</style>
-            <button
-              onClick={() => navigateToCategory(activeDropdown)}
-              style={{ width: "100%", textAlign: "left", padding: "10px 14px", borderRadius: "10px", border: "none", background: "transparent", fontWeight: 700, fontSize: "14px", color: "#157A4F", cursor: "pointer" }}
+            <Link
+              href={getCategoryHref(activeDropdown)}
+              onClick={() => setActiveDropdown(null)}
+              style={{ display: "block", textDecoration: "none", width: "100%", textAlign: "left", padding: "10px 14px", borderRadius: "10px", border: "none", background: "transparent", fontWeight: 700, fontSize: "14px", color: "#157A4F", cursor: "pointer" }}
               onMouseEnter={e => e.currentTarget.style.background = "#f0fdf4"}
               onMouseLeave={e => e.currentTarget.style.background = "transparent"}
             >
               All {activeDropdown}
-            </button>
+            </Link>
             <div style={{ height: "1px", background: "#e5e7eb", margin: "4px 0" }} />
             {mainCategories
               .find((c) => c.name === activeDropdown)
               ?.sub?.map((subItem) => (
-                <button
+                <Link
                   key={subItem}
-                  onClick={() => navigateToCategory(activeDropdown, subItem)}
-                  style={{ width: "100%", textAlign: "left", padding: "9px 14px", borderRadius: "10px", border: "none", background: "transparent", fontSize: "13px", fontWeight: 500, color: "#374151", cursor: "pointer" }}
+                  href={getCategoryHref(activeDropdown, subItem)}
+                  onClick={() => setActiveDropdown(null)}
+                  style={{ display: "block", textDecoration: "none", width: "100%", textAlign: "left", padding: "9px 14px", borderRadius: "10px", border: "none", background: "transparent", fontSize: "13px", fontWeight: 500, color: "#374151", cursor: "pointer" }}
                   onMouseEnter={e => e.currentTarget.style.background = "#f9fafb"}
                   onMouseLeave={e => e.currentTarget.style.background = "transparent"}
                 >
                   {subItem}
-                </button>
+                </Link>
               ))}
           </div>,
           document.body
@@ -576,10 +668,16 @@ function CategoryBarContent({ variant = "choja", preferredCategories = [] }) {
                   const IconComponent = (variant === "golocal" ? golocalIconMap : allIconMap)[cat.name] || Package;
                   const active = isCategoryActive(cat.name);
                   return (
-                    <button
+                    <Link
                       key={cat.name}
-                      onClick={() => navigateToCategory(cat.name)}
+                      href={getCategoryHref(cat.name)}
+                      onClick={() => {
+                        setShowAllModal(false);
+                        if (variant === "golocal") setGolocalActiveCategory(cat.name);
+                      }}
                       style={{
+                        display: "block",
+                        textDecoration: "none",
                         padding: "14px 10px",
                         borderRadius: "14px",
                         border: active ? `1.5px solid ${dark}` : "1.5px solid transparent",
@@ -609,7 +707,7 @@ function CategoryBarContent({ variant = "choja", preferredCategories = [] }) {
                         <IconComponent size={20} color={dark} strokeWidth={2} />
                       </span>
                       {cat.name}
-                    </button>
+                    </Link>
                   );
                 })}
               </div>
@@ -622,10 +720,13 @@ function CategoryBarContent({ variant = "choja", preferredCategories = [] }) {
                       const { bg, dark } = colorForCategory(cat);
                       const IconComponent = allIconMap[cat] || Package;
                       return (
-                        <button
+                        <Link
                           key={cat}
-                          onClick={() => navigateToCategory(cat)}
+                          href={getCategoryHref(cat)}
+                          onClick={() => setShowAllModal(false)}
                           style={{
+                            display: "block",
+                            textDecoration: "none",
                             padding: "14px 10px",
                             borderRadius: "14px",
                             border: "1.5px solid transparent",
@@ -655,7 +756,7 @@ function CategoryBarContent({ variant = "choja", preferredCategories = [] }) {
                             <IconComponent size={20} color={dark} strokeWidth={2} />
                           </span>
                           {cat}
-                        </button>
+                        </Link>
                       );
                     })}
                   </div>
