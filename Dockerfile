@@ -1,62 +1,51 @@
-# --- BUILD STAGE ---
+
+# ---------- Builder ----------
 FROM node:20-bookworm-slim AS builder
 
-ENV DEBIAN_FRONTEND=noninteractive
 WORKDIR /app
 
-# Install minimal build tools for native modules
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    python3 \
-    build-essential \
-    git \
-    && rm -rf /var/lib/apt/lists/*
-
-ENV npm_config_python=/usr/bin/python3
-
-# Copy package management files first for better caching
+# Copy dependency manifests first to improve Docker layer caching
 COPY package.json package-lock.json ./
-RUN npm ci
 
-# COPY ALL source files into the builder layer BEFORE running the build step
+# Cache npm downloads between builds when BuildKit cache mounts are supported
+RUN --mount=type=cache,target=/root/.npm npm ci
+
+# Copy application source
 COPY . .
+
+# Next.js public variables must be supplied during build
+ARG NEXT_PUBLIC_API_URL
+ENV NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL}
+
 RUN npm run build
 
-# --- PRODUCTION RUNTIME STAGE ---
+
+# ---------- Runner ----------
 FROM node:20-bookworm-slim AS runner
 
-ENV NODE_ENV=production
 WORKDIR /app
 
-# Setup application user profile
-RUN groupadd -r app && useradd -r -g app -s /sbin/nologin app
+ENV NODE_ENV=production
+ENV PORT=3001
+ENV HOSTNAME=0.0.0.0
 
-# Install production health check utilities
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    curl \
-    ca-certificates \
-    && rm -rf /var/lib/apt/lists/*
+# Keep curl for the Docker health check
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends curl \
+    && rm -rf /var/lib/apt/lists/* \
+    && groupadd --system --gid 1001 nodejs \
+    && useradd --system --uid 1001 --gid nodejs nextjs
 
-# Copy tracking configurations and node modules from the builder source
-COPY --from=builder /app/package.json /app/package-lock.json ./
-COPY --from=builder /app/node_modules ./node_modules
+# Copy only the standalone runtime files
+COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
+COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
+COPY --from=builder --chown=nextjs:nodejs /app/public ./public
 
-# Verify and safely copy build distributions if they exist
-COPY --from=builder /app/dist ./dist
-COPY --from=builder /app/scripts ./scripts
+USER nextjs
 
-# Use a wildcard copy pattern to prevent build failures if scripts are located inside a subdirectory
-COPY --from=builder /app/*merchant*.js ./
+EXPOSE 3001
 
-# Clean up development environments
-RUN npm prune --omit=dev && npm cache clean --force
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
+  CMD curl -fsS http://127.0.0.1:3001/ || exit 1
 
-# Set safe runtime ownership
-RUN chown -R app:app /app
-USER app
-
-EXPOSE 3002
-
-HEALTHCHECK --interval=30s --timeout=5s --retries=3 \
-    CMD curl -f http://localhost:3002/ || exit 1
-
-CMD ["node", "dist/main.js"]
+CMD ["node", "server.js"]
