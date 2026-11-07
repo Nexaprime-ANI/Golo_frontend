@@ -3,12 +3,13 @@
 import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
-import { MapPin, Phone, Star, ArrowRight, ExternalLink, ShieldCheck, ShoppingBag, UserPlus, Check } from "lucide-react";
+import { MapPin, Phone, Star, ArrowRight, ExternalLink, ShieldCheck, ShoppingBag, UserPlus, Check, Navigation } from "lucide-react";
 import dynamic from "next/dynamic";
 import Navbar from "../../components/Navbar";
 import Footer from "../../components/Footer";
 import { getNearbyOffers } from "../../lib/api/ads";
 import { getPublicMerchantProducts, getPublicMerchantProfile, getPublicMerchantStoreLocation, getPublicMerchantReviewStats, toggleFollowMerchant, checkFollowStatus } from "../../lib/api/merchant";
+import { getR2PublicUrl } from "../../services/cloudflareR2Config";
 
 // Dynamically import Leaflet map
 const LeafletMap = dynamic(() => import("../../components/LeafletMap"), { ssr: false });
@@ -336,6 +337,13 @@ function NearbyStoreContent() {
     merchant?.merchantProfile?.storeLocation ||
     offerLocation?.address ||
     "";
+  const directionsUrl = hasMapLocation
+    ? `https://www.google.com/maps/dir/?api=1&destination=${resolvedLatitude},${resolvedLongitude}`
+    : resolvedAddress
+    ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent([merchant?.name, resolvedAddress].filter(Boolean).join(", "))}`
+    : merchant?.name && (merchant?.profile?.city || merchant?.merchantProfile?.city)
+    ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${merchant.name}, ${merchant.profile?.city || merchant.merchantProfile?.city}`)}`
+    : null;
   const resolvedPhone =
     merchant?.profile?.phone ||
     merchant?.merchantProfile?.contactNumber ||
@@ -344,14 +352,15 @@ function NearbyStoreContent() {
     merchant?.profile?.bio ||
     merchant?.merchantProfile?.storeSubCategory ||
     "Premium services and products from our trusted merchant";
-  const resolvedStoreImage =
+  const resolvedStoreImage = getR2PublicUrl(
     merchant?.shopPhoto ||
     merchant?.merchantProfile?.shopPhoto ||
     offers[0]?.merchant?.shopPhoto ||
     products.find((item) => item?.image || item?.imageUrl)?.image ||
     products.find((item) => item?.image || item?.imageUrl)?.imageUrl ||
     merchant?.profilePhoto ||
-    "/images/default-user-avatar.jpg";
+    "/images/default-user-avatar.jpg"
+  );
 
   const storeCategory = merchant?.profile?.category || merchant?.merchantProfile?.storeCategory || merchant?.category || "Store";
   const storeSubCategory = merchant?.profile?.subCategory || merchant?.merchantProfile?.storeSubCategory || merchant?.subCategory || "";
@@ -370,7 +379,7 @@ function NearbyStoreContent() {
             <div className="flex items-center gap-4">
               <div className="h-16 w-16 overflow-hidden rounded-full border-2 border-[#1f8f4f] shrink-0 lg:h-20 lg:w-20">
                 <Image
-                  src={merchant?.profilePhoto || merchant?.merchantProfile?.profilePhoto || resolvedStoreImage}
+                  src={getR2PublicUrl(merchant?.profilePhoto || merchant?.merchantProfile?.profilePhoto) || resolvedStoreImage}
                   alt={merchant?.name || "Store"}
                   width={80}
                   height={80}
@@ -514,6 +523,31 @@ function NearbyStoreContent() {
                   Pinpoint map showing the merchant store for easier tracking and navigation.
                 </p>
               ) : null}
+
+              {/* Get Directions Button */}
+              {directionsUrl ? (
+                <a
+                  href={directionsUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-[#157a4f] px-4 py-3 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:bg-[#116641] hover:shadow-md active:scale-[0.99] focus:outline-none focus:ring-2 focus:ring-[#157a4f] focus:ring-offset-2 cursor-pointer"
+                  title="Open directions in Google Maps"
+                >
+                  <Navigation size={16} className="shrink-0" />
+                  <span>Get Directions</span>
+                  <ExternalLink size={14} className="opacity-80 shrink-0 ml-0.5" />
+                </a>
+              ) : (
+                <button
+                  type="button"
+                  disabled
+                  className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-[#f3f4f6] px-4 py-3 text-sm font-semibold text-[#9ca3af] cursor-not-allowed border border-[#e5e7eb]"
+                  title="Address coordinates not available for directions"
+                >
+                  <Navigation size={16} className="shrink-0" />
+                  <span>Directions Unavailable</span>
+                </button>
+              )}
             </div>
           </aside>
         </section>
@@ -541,10 +575,11 @@ function NearbyStoreContent() {
                               >
                                 <div className="relative h-40 overflow-hidden bg-[#f8fafc]">
                                   <Image
-                                    src={offer?.imageUrl || "/images/deal2.avif"}
+                                    src={getR2PublicUrl(offer?.imageUrl) || "/images/deal2.avif"}
                                     alt={offer?.title || "Offer"}
                                     fill
                                     className="object-cover group-hover:scale-105 transition-transform duration-500"
+                                    unoptimized
                                   />
                                   <div className="absolute top-2 left-2 bg-[#157a4f] text-white px-2 py-0.5 rounded-md text-[9px] font-bold uppercase tracking-wider">
                                     Popular
@@ -591,10 +626,11 @@ function NearbyStoreContent() {
                               <div className="group bg-white rounded-2xl border border-[#f1f5f9] overflow-hidden hover:shadow-lg hover:border-[#157a4f] transition-all duration-300 flex flex-col h-full">
                                 <div className="relative h-40 overflow-hidden bg-[#f8fafc]">
                                   <Image
-                                    src={product?.image || product?.imageUrl || "/images/place2.avif"}
+                                    src={getR2PublicUrl(product?.image || product?.imageUrl) || "/images/place2.avif"}
                                     alt={product?.name || "Product"}
                                     fill
                                     className="object-cover group-hover:scale-105 transition-transform duration-500"
+                                    unoptimized
                                   />
                                   {product?.originalPrice > product?.price && (
                                     <div className="absolute top-2 right-2 bg-[#e7a91d] text-white text-[9px] font-bold px-1.5 py-0.5 rounded shadow-sm">
@@ -655,10 +691,11 @@ function NearbyStoreContent() {
                               >
                                 <div className="relative h-40 overflow-hidden">
                                   <Image
-                                    src={offer?.imageUrl || "/images/deal2.avif"}
+                                    src={getR2PublicUrl(offer?.imageUrl) || "/images/deal2.avif"}
                                     alt={offer?.title || "Offer"}
                                     fill
                                     className="object-cover group-hover:scale-105 transition-transform duration-500"
+                                    unoptimized
                                   />
                                   <div className="absolute top-2 left-2 bg-white/90 backdrop-blur-sm text-[#1f2329] px-2 py-0.5 rounded text-[8px] font-black uppercase tracking-widest shadow-sm">
                                     Offer
