@@ -424,17 +424,6 @@ export default function MerchantContentModerationPage() {
             <button onClick={handleBulkReview} className="h-7 px-3 rounded-[5px] bg-white text-[10px]">Execute Batch</button>
           </section>
         </main>
-
-        <footer className="h-10 bg-[#edb841] border-t border-[#daa22f] px-4 flex items-center justify-between text-[9px] text-[#5c4513]">
-          <div className="flex items-center gap-1.5 font-semibold">
-            <div className="h-4 w-4 rounded-sm bg-white/70 text-[#157A4F] flex items-center justify-center">A</div>
-            AjuBaju
-          </div>
-          <div className="hidden md:flex items-center gap-3">
-            <span>About Us</span><span>Contact Us</span><span>Support Center</span><span>Privacy Policy</span><span>Terms of Service</span><span>Cookie Policy</span>
-          </div>
-          <div>© 2026 AjuBaju.</div>
-        </footer>
       </div>
     </div>
   );

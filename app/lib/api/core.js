@@ -1,4 +1,5 @@
 import Cookies from 'js-cookie';
+import { USE_MOCK_AUTH } from '../../config/mockAuth';
 
 function normalizeBackendApiBaseUrl(rawValue) {
     const trimmedValue = String(rawValue || '').trim();
@@ -186,6 +187,10 @@ async function tryRefreshToken() {
     try {
         const refreshToken = getStoredRefreshToken();
         if (!refreshToken) return false;
+
+        if (USE_MOCK_AUTH && (refreshToken.startsWith('mock_') || getStoredAccessToken()?.startsWith('mock_'))) {
+            return true;
+        }
 
         const response = await fetch(`${BASE_URL}/users/refresh`, {
             method: 'POST',

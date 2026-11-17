@@ -1,4 +1,5 @@
 import { apiClient, API_BASE_URL, API_ORIGIN_URL, getStoredAccessToken } from './core';
+import { USE_MOCK_AUTH, getActiveMockMerchantProfile, updateActiveMockProfile } from '../../config/mockAuth';
 export async function getUserReportStats() {
     return apiClient('/users/admin/reports/stats');
 }
@@ -97,6 +98,9 @@ function normalizeBackendApiBaseUrl(rawValue) {
 }
 
 export async function getMerchantProfile() {
+    if (USE_MOCK_AUTH) {
+        return getActiveMockMerchantProfile();
+    }
     return apiClient('/users/merchant/profile');
 }
 
@@ -724,6 +728,9 @@ export async function getMerchantStoreLocation() {
  * @returns {Promise} - API response
  */
 export async function updateMerchantProfile(profileData) {
+    if (USE_MOCK_AUTH) {
+        return updateActiveMockProfile(profileData);
+    }
     return apiClient('/merchant/profile', {
         method: 'PUT',
         body: JSON.stringify(profileData),

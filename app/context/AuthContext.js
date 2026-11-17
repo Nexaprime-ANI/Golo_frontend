@@ -2,9 +2,10 @@
 
 import { createContext, useContext, useState, useEffect, useCallback } from "react";
 import { API_BASE_URL, setStoredAuthTokens, clearStoredAuthTokens, getStoredAccessToken, getStoredRefreshToken } from "../lib/api/core";
-import { loginUser, registerUser, logoutUser } from "../lib/api/auth";
+import { loginUser, registerUser, logoutUser, syncPendingMerchantLocation } from "../lib/api/auth";
 import { getProfile } from "../lib/api/user";
-import { updateMerchantStoreLocation } from "../lib/api/merchant";;
+import { updateMerchantStoreLocation } from "../lib/api/merchant";
+import { USE_MOCK_AUTH } from "../config/mockAuth";
 
 const AuthContext = createContext(null);
 
@@ -28,12 +29,25 @@ export function AuthProvider({ children }) {
         let mounted = true;
 
         (async () => {
-            const hasToken = Boolean(getStoredAccessToken() || getStoredRefreshToken() || (typeof window !== 'undefined' && (localStorage.getItem('token') || localStorage.getItem('accessToken'))));
-        if (!hasToken) {
-            if (mounted) setLoading(false);
-            return;
-        }
-        try {
+            let hasToken = Boolean(getStoredAccessToken() || getStoredRefreshToken() || (typeof window !== 'undefined' && (localStorage.getItem('token') || localStorage.getItem('accessToken'))));
+
+            // If mock auth is active and a user is cached in localStorage, restore mock session tokens
+            if (USE_MOCK_AUTH && typeof window !== 'undefined') {
+                const cachedUser = localStorage.getItem("user");
+                if (cachedUser && !hasToken) {
+                    setStoredAuthTokens({
+                        accessToken: `mock_jwt_access_token_${Date.now()}`,
+                        refreshToken: `mock_jwt_refresh_token_${Date.now()}`,
+                    });
+                    hasToken = true;
+                }
+            }
+
+            if (!hasToken) {
+                if (mounted) setLoading(false);
+                return;
+            }
+            try {
                 const response = await getProfile();
                 if (!mounted) return;
                 const profileUser = response?.data;
@@ -56,6 +70,10 @@ export function AuthProvider({ children }) {
         })();
 
         const handleAuthCleared = () => {
+            if (USE_MOCK_AUTH) {
+                const token = getStoredAccessToken();
+                if (token?.startsWith('mock_')) return;
+            }
             clearStoredAuthTokens();
             localStorage.removeItem("user");
             setUser(null);
@@ -92,7 +110,9 @@ export function AuthProvider({ children }) {
         if (typeof window !== "undefined" && userDataWithType?.accountType === "merchant") {
             try {
                 // Ask server to sync any pending merchant location saved during registration
-                await syncPendingMerchantLocation();
+                if (!USE_MOCK_AUTH && typeof syncPendingMerchantLocation === 'function') {
+                    await syncPendingMerchantLocation();
+                }
             } catch (syncError) {
                 console.warn("Pending merchant location sync failed:", syncError);
             }

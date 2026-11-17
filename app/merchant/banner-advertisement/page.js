@@ -283,19 +283,6 @@ export default function MerchantBannerAdvertisementPage() {
             </div>
           </section>
         </main>
-
-        <footer className="h-14 bg-[#edb841] border-t border-[#daa22f] px-4 flex items-center justify-between text-[10px] text-[#5c4513]">
-          <div className="flex items-center gap-2 font-semibold">
-            <div className="h-5 w-5 rounded-sm bg-white/70 text-[#157A4F] flex items-center justify-center">A</div>
-            AjuBaju
-          </div>
-          <div className="hidden md:flex items-center gap-3">
-            <span>About Us</span><span>Contact Us</span><span>Support Center</span><span>Privacy Policy</span><span>Terms of Service</span><span>Cookie Policy</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <span>© 2026 AjuBaju. All rights reserved.</span>
-          </div>
-        </footer>
       </div>
     </div>
   );

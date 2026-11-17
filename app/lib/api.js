@@ -1,3 +1,5 @@
+import { USE_MOCK_AUTH, getMockAuthResponse, getActiveMockProfile, getActiveMockMerchantProfile, updateActiveMockProfile } from '../config/mockAuth';
+
 // Fetch a user by ID (public profile)
 export async function getUserById(userId) {
     return apiClient(`/users/${userId}`);
@@ -337,6 +339,9 @@ async function tryRefreshToken() {
 // ============================================================
 
 export async function loginUser(email, password, accountType = 'user') {
+    if (USE_MOCK_AUTH) {
+        return getMockAuthResponse(email, accountType);
+    }
     return apiClient('/users/login', {
         method: 'POST',
         body: JSON.stringify({ email, password, accountType }),
@@ -344,6 +349,9 @@ export async function loginUser(email, password, accountType = 'user') {
 }
 
 export async function socialAuthUser(payload) {
+    if (USE_MOCK_AUTH) {
+        return getMockAuthResponse(payload?.email || 'social_user@ajubaju.com', payload?.accountType || 'user');
+    }
     return apiClient('/users/social-auth', {
         method: 'POST',
         body: JSON.stringify(payload),
@@ -379,6 +387,15 @@ export async function registerUser({
     documents,
     referralCode,
 }) {
+    if (USE_MOCK_AUTH) {
+        return getMockAuthResponse(email, accountType, {
+            name,
+            storeName,
+            phone,
+            storeEmail,
+            storeLocation,
+        });
+    }
     return apiClient('/users/register', {
         method: 'POST',
         body: JSON.stringify({
@@ -416,6 +433,9 @@ export async function refreshTokenApi() {
 }
 
 export async function logoutUser() {
+    if (USE_MOCK_AUTH) {
+        return { success: true, message: 'Mock logout successful' };
+    }
     return apiClient('/users/logout', {
         method: 'POST',
     });
@@ -447,14 +467,23 @@ export async function resetForgotPassword(email, otp, newPassword, accountType) 
 // ============================================================
 
 export async function getProfile() {
+    if (USE_MOCK_AUTH) {
+        return getActiveMockProfile();
+    }
     return apiClient('/users/profile');
 }
 
 export async function getMerchantProfile() {
+    if (USE_MOCK_AUTH) {
+        return getActiveMockMerchantProfile();
+    }
     return apiClient('/users/merchant/profile');
 }
 
 export async function updateProfile(data) {
+    if (USE_MOCK_AUTH) {
+        return updateActiveMockProfile(data);
+    }
     return apiClient('/users/profile', {
         method: 'PUT',
         body: JSON.stringify(data),
@@ -1466,6 +1495,9 @@ export async function getMerchantStoreLocation() {
  * @returns {Promise} - API response
  */
 export async function updateMerchantProfile(profileData) {
+    if (USE_MOCK_AUTH) {
+        return updateActiveMockProfile(profileData);
+    }
     return apiClient('/merchant/profile', {
         method: 'PUT',
         body: JSON.stringify(profileData),

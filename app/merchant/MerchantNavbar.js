@@ -1,11 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { User, Bell, X, CheckCheck, Crown, HelpCircle, LogOut, Settings, FileText, Gift } from "lucide-react";
-import { useState, useEffect, useRef } from "react";
+import { useRouter, usePathname } from "next/navigation";
+import { User, Bell, X, CheckCheck, Crown, HelpCircle, LogOut, Settings, FileText, Gift,Globe  } from "lucide-react";
+import { useState, useEffect, useRef, createContext, useContext } from "react";
 import { useAuth } from "../context/AuthContext";
-import { getNotifications, markNotificationRead, markAllNotificationsRead } from "../lib/api/user";;
+import { getNotifications, markNotificationRead, markAllNotificationsRead } from "../lib/api/user";
+
+export const MerchantNavbarContext = createContext(false);
 
 const navItems = [
   { key: "dashboard", label: "Overview", href: "/merchant/dashboard" },
@@ -17,8 +19,16 @@ const navItems = [
   { key: "analytics", label: "Analytics", href: "/merchant/analytics" },
 ];
 
-export default function MerchantNavbar({ activeKey = "dashboard" }) {
+export default function MerchantNavbar({ activeKey, isLayoutNavbar = false }) {
   const router = useRouter();
+  const pathname = usePathname();
+  const isInsideLayout = useContext(MerchantNavbarContext);
+
+  // If a shared navbar is already rendered by MerchantLayout, do not render a duplicate
+  if (!isLayoutNavbar && isInsideLayout) {
+    return null;
+  }
+
   const { user, logout } = useAuth();
   const [unreadCount, setUnreadCount] = useState(0);
   const [showNotifDropdown, setShowNotifDropdown] = useState(false);
@@ -28,6 +38,31 @@ export default function MerchantNavbar({ activeKey = "dashboard" }) {
   const notifDropdownRef = useRef(null);
   const profileDropdownRef = useRef(null);
 
+  // Determine active key dynamically using usePathname()
+  const getActiveKey = () => {
+    const currentPath = (pathname || "").replace(/\/$/, "");
+    if (!currentPath) return activeKey || "dashboard";
+    if (currentPath === "/merchant/dashboard") return "dashboard";
+    if (currentPath.startsWith("/merchant/orders")) return "orders";
+    if (currentPath.startsWith("/merchant/products") || currentPath.startsWith("/merchant/add-new-listing")) return "products";
+    if (currentPath.startsWith("/merchant/offers")) return "offers";
+    if (currentPath.startsWith("/merchant/redeem")) return "redeem";
+    if (currentPath.startsWith("/merchant/banners")) return "banners";
+    if (currentPath.startsWith("/merchant/analytics")) return "analytics";
+    if (currentPath.startsWith("/merchant/upgrade")) return "upgrade";
+    if (activeKey) return activeKey;
+    return "";
+  };
+
+  const currentActiveKey = getActiveKey();
+
+  useEffect(() => {
+  console.log("Navbar mounted");
+
+  return () => {
+    console.log("Navbar unmounted");
+  };
+}, []);
   const fetchNotifications = async () => {
     try {
       const response = await getNotifications({ page: 1, limit: 10 });
@@ -111,7 +146,7 @@ export default function MerchantNavbar({ activeKey = "dashboard" }) {
       <div className="ml-auto flex min-w-0 items-center gap-2 text-[12px] font-semibold text-[#5a4514] lg:gap-8">
         <nav className="flex max-w-[50vw] items-center gap-2 overflow-x-auto overflow-y-hidden whitespace-nowrap py-1 [-ms-overflow-style:none] [scrollbar-width:none] lg:max-w-none lg:gap-8 lg:overflow-visible lg:py-0 [&::-webkit-scrollbar]:hidden">
           {navItems.map((item) => {
-            const isActive = item.key === activeKey;
+            const isActive = item.key === currentActiveKey;
 
             return (
               <button
@@ -130,7 +165,7 @@ export default function MerchantNavbar({ activeKey = "dashboard" }) {
           })}
           <button
             onClick={() => router.push("/merchant/upgrade")}
-            className={`relative h-9 px-2 lg:h-16 lg:px-0 ${activeKey === "upgrade" ? "text-[#157a4f]" : "text-[#5a4514] hover:text-[#157a4f]"}`}
+            className={`relative h-9 px-2 lg:h-16 lg:px-0 ${currentActiveKey === "upgrade" ? "text-[#157a4f]" : "text-[#5a4514] hover:text-[#157a4f]"}`}
           >
             Upgrade
           </button>
@@ -174,7 +209,7 @@ export default function MerchantNavbar({ activeKey = "dashboard" }) {
                       key={n._id}
                       onClick={() => {
                         handleMarkRead(n._id);
-                        setIsNotificationOpen(false);
+                        setShowNotifDropdown(false);
                         
                         let targetUrl = '/merchant/dashboard'; // Default fallback
                         
@@ -249,6 +284,16 @@ export default function MerchantNavbar({ activeKey = "dashboard" }) {
                 className="flex w-full items-center gap-3 px-4 py-2.5 text-left transition hover:bg-[#f8f8f8] text-[#111]"
               >
                 <User size={15} /> Profile Settings
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  router.push("/merchant/mini-website");
+                  setShowProfileDropdown(false);
+                }}
+                className="flex w-full items-center gap-3 px-4 py-2.5 text-left transition hover:bg-[#f8f8f8] text-[#111]"
+              >
+                <Globe size={15} /> My Mini Website
               </button>
               <button
                 type="button"

@@ -22,16 +22,11 @@ import {
   ShoppingCart,
   MoreVertical,
   ArrowRight,
-  Facebook,
-  Instagram,
-  Linkedin,
-  Youtube,
   HelpCircle,
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
-import MerchantNavbar from "../MerchantNavbar";
 import MerchantPlanBanner from "../MerchantPlanBanner";
-import { getMerchantDashboardSummary, getMerchantProfile, getMerchantRealtimeAnalytics } from "../../lib/api/merchant";;
+import { getMerchantDashboardSummary, getMerchantProfile, getMerchantRealtimeAnalytics } from "../../lib/api/merchant";
 function timeAgo(dateString) {
   if (!dateString) return '';
   const date = new Date(dateString);
@@ -147,8 +142,6 @@ function MerchantDashboardContent() {
 
   return (
     <div className="min-h-screen bg-[#FAFAFA] text-[#1b1b1b]" style={{ fontFamily: "var(--font-poppins), system-ui, sans-serif" }}>
-      <MerchantNavbar activeKey="dashboard" />
-
       <main className="w-full px-4 py-6 lg:px-8 xl:px-12">
         <div className="mx-auto w-full max-w-[1400px]">
           
@@ -553,59 +546,6 @@ function MerchantDashboardContent() {
           </div>
         </div>
       </main>
-
-      {/* Footer */}
-      <footer className="bg-[#FF9800] text-[#111827] pt-10 pb-6 mt-8">
-        <div className="max-w-[1400px] mx-auto px-4 lg:px-8 xl:px-12 grid grid-cols-1 md:grid-cols-4 gap-8 mb-8">
-          <div>
-            <div className="flex items-center gap-2 mb-4">
-              <div className="w-8 h-8 rounded bg-[#157A4F] text-white flex items-center justify-center font-bold text-xl">A</div>
-              <span className="text-2xl font-bold text-[#157A4F]">AjuBaju</span>
-            </div>
-            <p className="text-[13px] font-semibold max-w-[250px] leading-relaxed">
-              Manage your store, promotions, orders, and customer engagement from one merchant dashboard.
-            </p>
-            <div className="flex items-center gap-4 mt-6">
-              <Facebook size={18} className="cursor-pointer hover:opacity-80" />
-              <Instagram size={18} className="cursor-pointer hover:opacity-80" />
-              <Linkedin size={18} className="cursor-pointer hover:opacity-80" />
-              <Youtube size={18} className="cursor-pointer hover:opacity-80" />
-            </div>
-          </div>
-          <div>
-            <h4 className="font-bold text-[15px] mb-4 text-[#111827]">Quick Links</h4>
-            <ul className="space-y-3 text-[13px] font-semibold">
-              <li><Link href="/merchant/orders" className="hover:underline">Orders</Link></li>
-              <li><Link href="/merchant/products" className="hover:underline">Products</Link></li>
-              <li><Link href="/merchant/offers" className="hover:underline">Offers</Link></li>
-              <li><Link href="/merchant/banners" className="hover:underline">Banners</Link></li>
-            </ul>
-          </div>
-          <div>
-            <h4 className="font-bold text-[15px] mb-4 text-[#111827]">Support</h4>
-            <ul className="space-y-3 text-[13px] font-semibold">
-              <li><Link href="#" className="hover:underline">Settings</Link></li>
-              <li><Link href="#" className="hover:underline">Help Center</Link></li>
-              <li><Link href="#" className="hover:underline">Contact Us</Link></li>
-              <li><Link href="#" className="hover:underline">Privacy Policy</Link></li>
-            </ul>
-          </div>
-          <div>
-            <h4 className="font-bold text-[15px] mb-4 text-[#111827]">Stay Updated</h4>
-            <p className="text-[13px] font-semibold mb-4">
-              Subscribe to get tips and updates to grow your business.
-            </p>
-            <div className="flex items-stretch rounded overflow-hidden h-10 w-full max-w-[300px] border border-gray-100">
-              <input type="email" placeholder="Enter your email" className="px-3 text-sm flex-1 text-gray-900 outline-none bg-white" />
-              <button className="bg-[#157A4F] text-white px-4 text-sm font-bold hover:bg-[#10623E] transition-colors">Subscribe</button>
-            </div>
-          </div>
-        </div>
-        <div className="max-w-[1400px] mx-auto px-4 lg:px-8 xl:px-12 pt-6 border-t border-[#F57C00] flex flex-col md:flex-row items-center justify-between text-[11px] font-bold">
-          <p>© 2026 AjuBaju Merchant Dashboard. All rights reserved.</p>
-          <p>Built for smarter local business growth.</p>
-        </div>
-      </footer>
     </div>
   );
 }

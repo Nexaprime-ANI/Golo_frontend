@@ -1,5 +1,10 @@
 import { apiClient, getStoredRefreshToken } from './core';
+import { USE_MOCK_AUTH, getMockAuthResponse } from '../../config/mockAuth';
+
 export async function loginUser(email, password, accountType = 'user') {
+    if (USE_MOCK_AUTH) {
+        return getMockAuthResponse(email, accountType);
+    }
     return apiClient('/users/login', {
         method: 'POST',
         body: JSON.stringify({ email, password, accountType }),
@@ -7,6 +12,9 @@ export async function loginUser(email, password, accountType = 'user') {
 }
 
 export async function socialAuthUser(payload) {
+    if (USE_MOCK_AUTH) {
+        return getMockAuthResponse(payload?.email || 'social_user@ajubaju.com', payload?.accountType || 'user');
+    }
     return apiClient('/users/social-auth', {
         method: 'POST',
         body: JSON.stringify(payload),
@@ -42,6 +50,15 @@ export async function registerUser({
     documents,
     referralCode,
 }) {
+    if (USE_MOCK_AUTH) {
+        return getMockAuthResponse(email, accountType, {
+            name,
+            storeName,
+            phone,
+            storeEmail,
+            storeLocation,
+        });
+    }
     return apiClient('/users/register', {
         method: 'POST',
         body: JSON.stringify({
@@ -79,6 +96,9 @@ export async function refreshTokenApi() {
 }
 
 export async function logoutUser() {
+    if (USE_MOCK_AUTH) {
+        return { success: true, message: 'Mock logout successful' };
+    }
     return apiClient('/users/logout', {
         method: 'POST',
     });
@@ -161,6 +181,9 @@ export async function validateReferralCode(referralCode) {
 }
 
 export async function syncPendingMerchantLocation() {
+    if (USE_MOCK_AUTH) {
+        return { success: true, message: 'Mock location synced' };
+    }
     return apiClient('/users/pending-location/sync', {
         method: 'POST',
     });

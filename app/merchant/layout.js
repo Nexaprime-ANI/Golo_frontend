@@ -1,27 +1,33 @@
 "use client";
 
 import { usePathname } from "next/navigation";
+import MerchantNavbar, { MerchantNavbarContext } from "./MerchantNavbar";
 import MerchantFooter from "./MerchantFooter";
 
 export default function MerchantLayout({ children }) {
   const pathname = usePathname();
-  const isLandingPage = pathname === "/merchant";
-  const isTemplatePage = pathname.startsWith("/merchant/templates/");
+  const currentPath = (pathname || "").replace(/\/$/, "");
 
-  // Landing page and template previews render without any shared chrome
-  if (isLandingPage || isTemplatePage) {
+  const isLandingPage = currentPath === "/merchant";
+  const isTemplatePage = currentPath.startsWith("/merchant/templates");
+  const isMiniWebsite = currentPath.startsWith("/merchant/mini-website");
+
+  // Pages with their own dedicated layout
+  if (isLandingPage || isTemplatePage || isMiniWebsite) {
     return <>{children}</>;
   }
 
   return (
-    <div className="merchant-layout">
-      <style>{`
-        .merchant-layout > div > footer {
-          display: none;
-        }
-      `}</style>
-      {children}
-      <MerchantFooter />
-    </div>
+    <MerchantNavbarContext.Provider value={true}>
+      <div className="merchant-layout min-h-screen flex flex-col justify-between">
+        <MerchantNavbar isLayoutNavbar={true} />
+
+        <main className="flex-1">
+          {children}
+        </main>
+
+        <MerchantFooter />
+      </div>
+    </MerchantNavbarContext.Provider>
   );
 }

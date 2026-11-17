@@ -1299,59 +1299,6 @@ function MerchantProfileContent({ user, logout, router, initialTab = "Profile Se
           </div>
         </div>
       )}
-
-      <footer className="mt-4 bg-[#e8ad2f] border-t border-[#d49b22] px-4 py-4 text-[#1b1b1b] lg:mt-6 lg:bg-[#f0b330] lg:px-8 lg:py-7">
-        <div className="mx-auto flex max-w-[1500px] flex-col items-start justify-between gap-4 lg:flex-row lg:gap-12">
-          <div className="max-w-[240px]">
-            <div className="mb-2 flex items-center gap-2 lg:mb-4">
-              <div className="flex h-8 w-8 items-center justify-center rounded-sm bg-white font-bold text-[#157a4f]">A</div>
-              <span className="text-[18px] font-semibold text-[#157a4f]">AjuBaju</span>
-            </div>
-            <p className="max-w-[150px] text-[10px] leading-[1.35] text-[#fff8de]">
-              The all-in-one management platform for modern businesses.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-3 gap-6 text-[10px] text-[#6b520f] lg:gap-20 lg:gap-y-14">
-            <div>
-              <p className="mb-2 font-semibold text-[#1b1b1b] lg:mb-3">Links</p>
-              <ul className="space-y-1 lg:space-y-2">
-                <li>Overview</li>
-                <li>Inventory</li>
-                <li>Posts</li>
-                <li>Profile</li>
-              </ul>
-            </div>
-            <div>
-              <p className="mb-2 font-semibold text-[#1b1b1b] lg:mb-3">&nbsp;</p>
-              <ul className="space-y-1 lg:space-y-2">
-                <li>Analytics</li>
-                <li>Contact</li>
-              </ul>
-            </div>
-            <div>
-              <p className="mb-2 font-semibold text-[#1b1b1b] lg:mb-3">Support</p>
-              <ul className="space-y-1 lg:space-y-2">
-                <li>Help Center</li>
-                <li>Security</li>
-                <li>Terms of Service</li>
-              </ul>
-            </div>
-          </div>
-
-          <div className="mt-auto flex gap-3 text-[#1877f2] lg:gap-4 lg:pb-2">
-            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#f3ba3b] text-[10px] font-bold text-[#1877f2]">f</span>
-            <span className="flex h-5 w-5 items-center justify-center rounded-[2px] bg-[#f3ba3b] text-[9px] font-bold text-[#0a66c2]">in</span>
-            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#f3ba3b] text-[10px] font-bold text-[#e1306c]">ig</span>
-            <span className="flex h-5 w-5 items-center justify-center rounded-[2px] bg-[#f3ba3b] text-[10px] font-bold text-[#ff0000]">▶</span>
-          </div>
-        </div>
-
-        <div className="mx-auto mt-3 flex max-w-[1500px] items-center justify-between text-[9px] text-[#5f4710] lg:mt-6">
-          <p>© 2026 AjuBaju Dashboard. All rights reserved.</p>
-          <p>Made with ♥ by V</p>
-        </div>
-      </footer>
     </div>
   );
 }

@@ -1,4 +1,6 @@
 import { apiClient } from './core';
+import { USE_MOCK_AUTH, getActiveMockProfile, updateActiveMockProfile } from '../../config/mockAuth';
+
 export async function getUserById(userId) {
     return apiClient(`/users/${userId}`);
 }
@@ -8,10 +10,16 @@ export async function getUserById(userId) {
  * Get real-time user report stats (admin only)
  */
 export async function getProfile() {
+    if (USE_MOCK_AUTH) {
+        return getActiveMockProfile();
+    }
     return apiClient('/users/profile');
 }
 
 export async function updateProfile(data) {
+    if (USE_MOCK_AUTH) {
+        return updateActiveMockProfile(data);
+    }
     return apiClient('/users/profile', {
         method: 'PUT',
         body: JSON.stringify(data),

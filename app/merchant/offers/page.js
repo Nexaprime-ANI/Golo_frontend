@@ -840,59 +840,6 @@ export default function MerchantOffersPage() {
         </div>
       </main>
 
-      <footer className="bg-[#e8ad2f] border-t border-[#d49b22] text-[#1b1b1b] px-4 py-4 lg:bg-[#f0b330] lg:px-8 lg:py-7 mt-4 lg:mt-6">
-        <div className="max-w-[1500px] mx-auto flex flex-col lg:flex-row gap-4 lg:gap-12 items-start justify-between">
-          <div className="max-w-[240px]">
-            <div className="flex items-center gap-2 mb-2 lg:mb-4">
-              <div className="w-8 h-8 bg-white rounded-sm flex items-center justify-center font-bold text-[#157a4f]">A</div>
-              <span className="text-[18px] font-semibold text-[#157a4f]">AjuBaju</span>
-            </div>
-            <p className="text-[10px] leading-[1.35] text-[#fff8de] max-w-[150px]">
-              The all-in-one management platform for modern businesses.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-3 gap-6 lg:gap-20 text-[10px] text-[#6b520f]">
-            <div>
-              <p className="font-semibold text-[#1b1b1b] mb-2 lg:mb-3">Links</p>
-              <ul className="space-y-1 lg:space-y-2">
-                <li>Overview</li>
-                <li>Inventory</li>
-                <li>Posts</li>
-                <li>Profile</li>
-              </ul>
-            </div>
-            <div>
-              <p className="font-semibold text-[#1b1b1b] mb-2 lg:mb-3">&nbsp;</p>
-              <ul className="space-y-1 lg:space-y-2">
-                <li>Analytics</li>
-                <li>Contact</li>
-              </ul>
-            </div>
-            <div>
-              <p className="font-semibold text-[#1b1b1b] mb-2 lg:mb-3">Support</p>
-              <ul className="space-y-1 lg:space-y-2">
-                <li>Help Center</li>
-                <li>Security</li>
-                <li>Terms of Service</li>
-              </ul>
-            </div>
-          </div>
-
-          <div className="flex gap-3 mt-auto lg:gap-4 lg:pb-2 text-[#1877f2]">
-            <span className="h-5 w-5 rounded-full bg-[#f3ba3b] flex items-center justify-center text-[#1877f2] text-[10px] font-bold">f</span>
-            <span className="h-5 w-5 rounded-[2px] bg-[#f3ba3b] flex items-center justify-center text-[#0a66c2] text-[9px] font-bold">in</span>
-            <span className="h-5 w-5 rounded-full bg-[#f3ba3b] flex items-center justify-center text-[#e1306c] text-[10px] font-bold">ig</span>
-            <span className="h-5 w-5 rounded-[2px] bg-[#f3ba3b] flex items-center justify-center text-[#ff0000] text-[10px] font-bold">▶</span>
-          </div>
-        </div>
-
-        <div className="max-w-[1500px] mx-auto mt-3 lg:mt-6 flex items-center justify-between text-[9px] text-[#5f4710]">
-          <p>© 2026 AjuBaju Dashboard. All rights reserved.</p>
-          <p>Made with ♥ by V</p>
-        </div>
-      </footer>
-
       {/* No Products Modal */}
       {showNoProductsModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">

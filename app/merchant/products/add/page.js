@@ -487,55 +487,6 @@ export default function AddProductPage() {
         message={moderationWarningInfo.message}
         restrictedUntil={moderationWarningInfo.restrictedUntil}
       />
-
-      {/* Footer */}
-      <footer className="mt-4 bg-[#e8ad2f] border-t border-[#d49b22] px-4 py-4 text-[#5a4514] lg:mt-12 lg:bg-[#f0aa19] lg:px-10 lg:py-8">
-        <div className="mx-auto max-w-[1400px] flex items-start justify-between gap-8">
-          <div>
-            <div className="flex items-center gap-2 mb-3">
-              <div className="w-7 h-7 bg-white rounded-lg flex items-center justify-center font-bold" style={{ color: "#157a4f" }}>A</div>
-              <span className="text-lg font-semibold">AjuBaju</span>
-            </div>
-            <p className="text-[12px] max-w-[250px] leading-relaxed">
-              The all-in-one management platforms for modern businesses. Empowering growth through analytics and innovative product management.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-3 gap-12 text-[12px]">
-            <div>
-              <p className="font-semibold mb-3">Links</p>
-              <ul className="space-y-1.5">
-                <li><button className="hover:underline">Overview</button></li>
-                <li><button className="hover:underline">Inventory</button></li>
-                <li><button className="hover:underline">Posts</button></li>
-                <li><button className="hover:underline">Profile</button></li>
-              </ul>
-            </div>
-            <div>
-              <p className="font-semibold mb-3">Support</p>
-              <ul className="space-y-1.5">
-                <li><button className="hover:underline">Analytics</button></li>
-                <li><button className="hover:underline">Contact</button></li>
-              </ul>
-            </div>
-            <div>
-              <p className="font-semibold mb-3">Support</p>
-              <ul className="space-y-1.5">
-                <li><button className="hover:underline">Help Center</button></li>
-                <li><button className="hover:underline">Security</button></li>
-                <li><button className="hover:underline">Terms of Service</button></li>
-              </ul>
-            </div>
-          </div>
-        </div>
-
-        <div className="mt-6 border-t border-[#e2a112] pt-4 text-[11px] flex items-center justify-between">
-          <p>© 2024 AjuBaju Dashboard. All rights reserved.</p>
-          <div className="flex items-center gap-3">
-            <span>Made with ♥️ Vaily</span>
-          </div>
-        </div>
-      </footer>
     </div>
   );
 }
