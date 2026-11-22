@@ -27,10 +27,12 @@ export async function getAdById(adId) {
     return apiClient(`/ads/${adId}`);
 }
 
-export async function getAdsByCategory(category, { page = 1, limit = 10, sortBy, sortOrder } = {}) {
+export async function getAdsByCategory(category, { page = 1, limit = 10, sortBy, sortOrder, sub, subCategory } = {}) {
     const params = new URLSearchParams({ page, limit });
     if (sortBy) params.append('sortBy', sortBy);
     if (sortOrder) params.append('sortOrder', sortOrder);
+    const activeSub = subCategory || sub;
+    if (activeSub) params.append('sub', activeSub);
     return apiClient(`/ads/category/${encodeURIComponent(category)}?${params}`);
 }
 

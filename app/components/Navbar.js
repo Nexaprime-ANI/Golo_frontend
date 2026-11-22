@@ -1637,7 +1637,16 @@ function NavbarContent({
                                 
                                 let targetUrl = '/profile/notifications';
                                 
-                                if (notif.targetUrl) {
+                                const isLoyaltyNotif =
+                                  notif.type === 'loyalty' ||
+                                  notif.type === 'loyalty_points' ||
+                                  (typeof notif.type === 'string' && notif.type.toLowerCase().includes('loyalty')) ||
+                                  (typeof notif.title === 'string' && /loyalty|points/i.test(notif.title)) ||
+                                  (typeof notif.message === 'string' && /loyalty/i.test(notif.message));
+
+                                if (isLoyaltyNotif) {
+                                  targetUrl = '/profile?openLoyaltyHistory=true';
+                                } else if (notif.targetUrl) {
                                   targetUrl = notif.targetUrl;
                                 } else if (notif.type === 'item_available') {
                                   if (notif.productId) {

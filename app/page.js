@@ -139,6 +139,7 @@ function SectionCarousel({ title, items, onItemClick }) {
                 <Link
                   key={item.id}
                   href={itemUrl}
+                  prefetch={true}
                   className="group cursor-pointer flex-none snap-start overflow-hidden rounded-[14px] border border-[#e2e8f0] bg-white shadow-[0_2px_12px_rgba(15,23,42,0.06)] hover:shadow-[0_8px_24px_rgba(15,23,42,0.12)] transition-all duration-300 w-[260px] min-w-[260px] max-w-[260px] sm:w-[280px] sm:min-w-[280px] sm:max-w-[280px] md:w-[250px] md:min-w-[250px] md:max-w-[250px] lg:w-[280px] lg:min-w-[280px] lg:max-w-[280px] flex flex-col block"
                 >
                   <div className="relative h-[150px] sm:h-[180px] w-full overflow-hidden bg-gray-100">

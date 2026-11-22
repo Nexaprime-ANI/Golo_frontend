@@ -143,7 +143,16 @@ export default function NotificationsPage() {
                       key={notif._id}
                       onClick={() => {
                         if (!notif.read) handleMarkRead(notif._id);
-                        if (notif.targetUrl) {
+                        const isLoyaltyNotif =
+                          notif.type === 'loyalty' ||
+                          notif.type === 'loyalty_points' ||
+                          (typeof notif.type === 'string' && notif.type.toLowerCase().includes('loyalty')) ||
+                          (typeof notif.title === 'string' && /loyalty|points/i.test(notif.title)) ||
+                          (typeof notif.message === 'string' && /loyalty/i.test(notif.message));
+
+                        if (isLoyaltyNotif) {
+                          router.push('/profile?openLoyaltyHistory=true');
+                        } else if (notif.targetUrl) {
                           router.push(notif.targetUrl);
                         } else if (notif.productId) {
                           router.push(`/nearby-deals/product?id=${notif.productId}`);

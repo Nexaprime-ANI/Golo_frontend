@@ -1062,6 +1062,13 @@ export async function getPublicMerchantReviewStats(merchantId) {
     return apiClient(`/reviews/merchant/${merchantId}/public-stats`);
 }
 
+export async function getPublicMerchantReviews(merchantId, { page = 1, limit = 20 } = {}) {
+    if (!merchantId) return { success: false, data: { reviews: [], stats: { totalReviews: 0, averageRating: 0 } } };
+    return apiClient(`/reviews/merchant/${merchantId}/public?page=${page}&limit=${limit}`, {
+        cache: 'no-store',
+    });
+}
+
 export async function searchMerchants(query, { page = 1, limit = 10 } = {}) {
     return apiClient(`/merchant/public/search?q=${encodeURIComponent(query)}&page=${page}&limit=${limit}`);
 }

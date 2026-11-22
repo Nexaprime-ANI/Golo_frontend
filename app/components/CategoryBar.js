@@ -47,7 +47,6 @@ const mainCategories = [
   { name: "Matrimonial" },
   { name: "Business" },
   { name: "Astrology" },
-  { name: "Health & Wellness" },
   { name: "Lost & Found" },
 ];
 
@@ -350,8 +349,26 @@ function CategoryBarContent({ variant = "choja", preferredCategories = [] }) {
   const iconSize = isMobile ? "32px" : "40px";
   const iconGlyphSize = isMobile ? 15 : 18;
   const labelMinHeight = isMobile ? "18px" : "32px";
-  const pillPadding = isMobile ? "4px 2px" : "8px 6px";
+  const pillPadding = isMobile ? "4px 2px" : "8px 4px";
   const pillWidth = isMobile ? "70px" : "106px";
+
+  const pillBaseStyle = {
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    justifyContent: "flex-start",
+    gap: iconLabelGap,
+    background: "transparent",
+    border: "none",
+    cursor: "pointer",
+    flex: isMobile ? "0 0 70px" : "1 1 0",
+    width: isMobile ? "70px" : "auto",
+    minWidth: isMobile ? "70px" : "92px",
+    maxWidth: isMobile ? "70px" : "120px",
+    flexShrink: isMobile ? 0 : 1,
+    padding: pillPadding,
+    boxSizing: "border-box",
+  };
 
   return (
     <>
@@ -383,13 +400,16 @@ function CategoryBarContent({ variant = "choja", preferredCategories = [] }) {
         }}
       >
         <div
-          className="golo-category-shell"
+          className="golo-category-shell mx-auto w-full max-w-[1400px]"
           style={{
             margin: "0 auto",
+            width: "100%",
+            maxWidth: "1400px",
             display: "flex",
             alignItems: "flex-start",
+            justifyContent: "center",
             padding: `${shellPaddingY} 24px`,
-            gap: "8px",
+            boxSizing: "border-box",
           }}
         >
           {/* Categories — fills available width with equal spacing, scrolls if it overflows */}
@@ -398,12 +418,15 @@ function CategoryBarContent({ variant = "choja", preferredCategories = [] }) {
             style={{
               display: "flex",
               alignItems: "flex-start",
-              justifyContent: categoriesToRender.length > 6 ? "space-between" : "flex-start",
-              gap: "8px",
-              overflowX: "hidden",
+              justifyContent: isMobile ? "flex-start" : "space-between",
+              gap: isMobile ? "8px" : "12px",
+              width: "100%",
+              overflowX: isMobile ? "auto" : "visible",
               flexWrap: "nowrap",
               flex: 1,
               minWidth: 0,
+              scrollbarWidth: "none",
+              msOverflowStyle: "none",
             }}
           >
             {categoriesToRender.map((cat) => {
@@ -490,19 +513,7 @@ function CategoryBarContent({ variant = "choja", preferredCategories = [] }) {
                     className="golo-category-pill"
                     title={cat.name}
                     onClick={() => handleCategoryClick(cat)}
-                    style={{
-                      display: "flex",
-                      flexDirection: "column",
-                      alignItems: "center",
-                      justifyContent: "flex-start",
-                      gap: iconLabelGap,
-                      background: "transparent",
-                      border: "none",
-                      cursor: "pointer",
-                      width: pillWidth,
-                      flexShrink: 0,
-                      padding: pillPadding,
-                    }}
+                    style={pillBaseStyle}
                   >
                     {pillInner}
                   </button>
@@ -520,17 +531,8 @@ function CategoryBarContent({ variant = "choja", preferredCategories = [] }) {
                     if (variant === "golocal") setGolocalActiveCategory(cat.name);
                   }}
                   style={{
-                    display: "flex",
-                    flexDirection: "column",
-                    alignItems: "center",
-                    justifyContent: "flex-start",
-                    gap: iconLabelGap,
-                    background: "transparent",
+                    ...pillBaseStyle,
                     textDecoration: "none",
-                    cursor: "pointer",
-                    width: pillWidth,
-                    flexShrink: 0,
-                    padding: pillPadding,
                   }}
                 >
                   {pillInner}
@@ -543,19 +545,7 @@ function CategoryBarContent({ variant = "choja", preferredCategories = [] }) {
               onClick={() => setShowAllModal(true)}
               title="See All Categories"
               className="golo-category-pill"
-              style={{
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
-                justifyContent: "flex-start",
-                gap: iconLabelGap,
-                background: "transparent",
-                border: "none",
-                cursor: "pointer",
-                width: pillWidth,
-                flexShrink: 0,
-                padding: pillPadding,
-              }}
+              style={pillBaseStyle}
             >
               <span
                 style={{

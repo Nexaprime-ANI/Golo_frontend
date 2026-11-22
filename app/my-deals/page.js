@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 
 const tabs = ["All Deals", "Claimed", "Redeemed", "Expired"];
+const ITEMS_PER_PAGE = 6;
 
 function getDealStatus(deal) {
   const expiryTs = new Date(
@@ -92,9 +93,14 @@ export default function MyDeals() {
   const { myVouchers, fetchMyVouchers, loading: voucherLoading } = useVoucher();
   const [activeTab, setActiveTab] = useState("All Deals");
   const [filteredDeals, setFilteredDeals] = useState([]);
+  const [currentPage, setCurrentPage] = useState(1);
   const [searchTerm, setSearchTerm] = useState("");
   const [sortBy, setSortBy] = useState("newest");
   const stats = useDealStats(myVouchers);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [activeTab, searchTerm, sortBy]);
 
   useEffect(() => {
     if (user) {
@@ -274,7 +280,14 @@ export default function MyDeals() {
               </div>
 
               <div className="mt-6 grid sm:grid-cols-2 xl:grid-cols-3 gap-4">
-                {filteredDeals.map((deal) => (
+                {(() => {
+                  const totalPages = Math.max(1, Math.ceil(filteredDeals.length / ITEMS_PER_PAGE));
+                  const validCurrentPage = Math.min(currentPage, totalPages);
+                  const startIndex = (validCurrentPage - 1) * ITEMS_PER_PAGE;
+                  const endIndex = Math.min(startIndex + ITEMS_PER_PAGE, filteredDeals.length);
+                  const paginatedDeals = filteredDeals.slice(startIndex, endIndex);
+
+                  return paginatedDeals.map((deal) => (
                   <article
                     key={deal._id}
                     className="group rounded-[12px] border border-[#282828] bg-white overflow-hidden shadow-[0_1px_0_rgba(0,0,0,0.03)]"
@@ -381,34 +394,80 @@ export default function MyDeals() {
                       </div>
                     </div>
                   </article>
-                ))}
+                  ));
+                })()}
               </div>
 
-              <div className="mt-10 border-t border-[#ececec] pt-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 text-[12px] text-[#6f6f6f]">
-                <p>
-                  Showing{" "}
-                  {voucherLoading
-                    ? "loading..."
-                    : filteredDeals.length > 0
-                      ? `1 to ${filteredDeals.length}`
-                      : "0"}{" "}
-                  of {myVouchers?.length || 0} deals
-                </p>
-                <div className="flex items-center gap-2">
-                  <button className="h-8 px-3 rounded-md border border-[#e4e4e4] bg-white text-[#888]">
-                    Previous
-                  </button>
-                  <button className="h-8 w-8 rounded-md border border-[#9fd0eb] bg-[#eaf5fb] text-[#2c6d92] font-semibold">
-                    1
-                  </button>
-                  <button className="h-8 w-8 rounded-md border border-[#e4e4e4] bg-white text-[#777]">
-                    2
-                  </button>
-                  <button className="h-8 px-3 rounded-md border border-[#e4e4e4] bg-white text-[#333]">
-                    Next
-                  </button>
-                </div>
-              </div>
+              {(() => {
+                const totalPages = Math.max(1, Math.ceil(filteredDeals.length / ITEMS_PER_PAGE));
+                const validCurrentPage = Math.min(currentPage, totalPages);
+                const startIndex = (validCurrentPage - 1) * ITEMS_PER_PAGE;
+                const endIndex = Math.min(startIndex + ITEMS_PER_PAGE, filteredDeals.length);
+
+                return (
+                  <div className="mt-10 border-t border-[#ececec] pt-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 text-[12px] text-[#6f6f6f]">
+                    <p>
+                      Showing{" "}
+                      {voucherLoading
+                        ? "loading..."
+                        : filteredDeals.length > 0
+                          ? `${startIndex + 1} to ${endIndex}`
+                          : "0"}{" "}
+                      of {filteredDeals.length} deals
+                    </p>
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={() => {
+                          if (validCurrentPage > 1) {
+                            setCurrentPage((prev) => Math.max(1, prev - 1));
+                            window.scrollTo({ top: 0, behavior: "smooth" });
+                          }
+                        }}
+                        disabled={validCurrentPage <= 1}
+                        className={`h-8 px-3 rounded-md border text-[12px] font-medium transition ${
+                          validCurrentPage <= 1
+                            ? "border-[#e4e4e4] bg-[#f7f7f7] text-[#bbb] cursor-not-allowed"
+                            : "border-[#e4e4e4] bg-white text-[#333] hover:bg-gray-50 cursor-pointer"
+                        }`}
+                      >
+                        Previous
+                      </button>
+                      {Array.from({ length: totalPages }, (_, i) => i + 1).map((pageNum) => (
+                        <button
+                          key={pageNum}
+                          onClick={() => {
+                            setCurrentPage(pageNum);
+                            window.scrollTo({ top: 0, behavior: "smooth" });
+                          }}
+                          className={`h-8 w-8 rounded-md border text-[12px] font-semibold transition ${
+                            validCurrentPage === pageNum
+                              ? "border-[#157a4f] bg-[#157a4f] text-white shadow-sm"
+                              : "border-[#e4e4e4] bg-white text-[#555] hover:bg-gray-50"
+                          }`}
+                        >
+                          {pageNum}
+                        </button>
+                      ))}
+                      <button
+                        onClick={() => {
+                          if (validCurrentPage < totalPages) {
+                            setCurrentPage((prev) => Math.min(totalPages, prev + 1));
+                            window.scrollTo({ top: 0, behavior: "smooth" });
+                          }
+                        }}
+                        disabled={validCurrentPage >= totalPages}
+                        className={`h-8 px-3 rounded-md border text-[12px] font-medium transition ${
+                          validCurrentPage >= totalPages
+                            ? "border-[#e4e4e4] bg-[#f7f7f7] text-[#bbb] cursor-not-allowed"
+                            : "border-[#e4e4e4] bg-white text-[#333] hover:bg-gray-50 cursor-pointer"
+                        }`}
+                      >
+                        Next
+                      </button>
+                    </div>
+                  </div>
+                );
+              })()}
             </main>
 
             <aside className="w-full lg:w-[270px] lg:shrink-0 space-y-4 sticky top-[104px] h-fit">

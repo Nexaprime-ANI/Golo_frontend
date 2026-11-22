@@ -18,6 +18,7 @@ import {
   Smartphone,
   Smile,
   AlertCircle,
+  AlertTriangle,
   Check,
   ArrowLeft,
   ShoppingBag,
@@ -676,9 +677,21 @@ function NearbyDealDetailsContent() {
     }
   };
 
+  const isStoreInactive =
+    Boolean(
+      offer?.isStoreInactive ||
+      offer?.storeStatus === "presently_inactive" ||
+      offer?.merchant?.isStoreActive === false ||
+      offer?.merchant?.storeStatus === "presently_inactive"
+    );
+
   const handleClaimOffer = async () => {
     if (!offerId) return;
     if (isClaimed) return;
+    if (isStoreInactive) {
+      setClaimError("This store is presently inactive. Offers are temporarily unavailable for claiming.");
+      return;
+    }
     if (!allowClaim) {
       setClaimError("This offer is not active yet.");
       return;
@@ -910,12 +923,21 @@ function NearbyDealDetailsContent() {
                   </p>
                 )}
 
+                {isStoreInactive ? (
+                  <div className="mb-4 rounded-xl border border-[#fed7aa] bg-[#fff7ed] p-3 text-sm text-[#9a3412] flex items-center gap-2">
+                    <AlertTriangle size={18} className="text-[#ea580c] shrink-0" />
+                    <span>This store is presently inactive. This offer is temporarily unavailable for claiming.</span>
+                  </div>
+                ) : null}
+
                 <button
                   onClick={handleClaimOffer}
-                  disabled={claimLoading || isClaimed}
+                  disabled={claimLoading || isClaimed || isStoreInactive}
                   className="w-full h-12 bg-white border-2 border-[#157a4f] text-[#157a4f] rounded-lg font-bold text-lg transition-all hover:bg-[#157a4f] hover:text-white disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                 >
-                  {claimLoading ? (
+                  {isStoreInactive ? (
+                    "Store Presently Inactive"
+                  ) : claimLoading ? (
                     "Claiming..."
                   ) : isRedeemed ? (
                     <>
@@ -1277,7 +1299,7 @@ function NearbyDealDetailsContent() {
                 What people are saying
               </h2>
               <p className="mt-1 text-sm text-[#66707b]">
-                Ratings and feedback from customers who redeemed this offer.
+                Ratings and feedback from verified customers.
               </p>
             </div>
             <div className="rounded-2xl border border-[#e8edf2] bg-[#fbfcfd] px-5 py-4">
@@ -1313,9 +1335,16 @@ function NearbyDealDetailsContent() {
                           .slice(0, 1)
                           .toUpperCase()}
                       </div>
-                      <p className="font-bold text-[#1f2329]">
-                        {review.userName || "Customer"}
-                      </p>
+                      <div>
+                        <p className="font-bold text-[#1f2329]">
+                          {review.userName || "Customer"}
+                        </p>
+                        {review.offerTitle && (
+                          <p className="text-[11px] text-[#4a5fc1] font-medium">
+                            {review.offerTitle}
+                          </p>
+                        )}
+                      </div>
                     </div>
                     <p className="text-xs text-[#999]">
                       {review.createdAt

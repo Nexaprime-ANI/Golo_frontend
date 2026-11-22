@@ -431,6 +431,20 @@ export default function ProfilePage() {
     }
   };
 
+  // Auto-open Loyalty History card when redirected from a loyalty notification
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const shouldOpenLoyalty =
+      params.get("openLoyaltyHistory") === "true" ||
+      params.get("loyaltyHistory") === "true" ||
+      params.get("tab") === "loyalty";
+
+    if (shouldOpenLoyalty) {
+      handleOpenLoyaltyModal();
+    }
+  }, []);
+
   return (
     <>
       <Navbar />

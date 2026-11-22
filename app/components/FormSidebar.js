@@ -231,8 +231,23 @@ export default function FormSidebar({
       };
 
       // Add category-specific data
-      if (rawCategoryName === "Property" && propertyTypeRent) {
-        adData.propertyData = { propertyType: propertyTypeRent, rent: monthlyRent };
+      if (rawCategoryName === "Property") {
+        if (propertyTypeRent || categoryDetails?.listingType === "Rent") {
+          adData.propertyData = {
+            listingType: "Rent",
+            propertyType: propertyTypeRent || categoryDetails?.propertyType,
+            rent: monthlyRent || categoryDetails?.rent,
+            ...categoryDetails,
+          };
+        } else {
+          adData.propertyData = {
+            listingType: "Sell",
+            propertyType: categoryDetails?.propertyType,
+            bhk: categoryDetails?.bhk,
+            askingPrice: resolvedPrice || categoryDetails?.askingPrice,
+            ...categoryDetails,
+          };
+        }
       }
       if (rawCategoryName === "Mobiles" && mobilePrice) {
         adData.mobileData = { price: mobilePrice };

@@ -1560,6 +1560,50 @@ body {
     max-width: 100% !important;
   }
 
+/* ========================================================================== */
+/* GOLO & CHOJA CATEGORY BAR DESKTOP / BIG SCREEN CENTRALIZATION & EQUAL GAPS */
+/* ========================================================================== */
+@media (min-width: 1024px) {
+  .golo-category-shell {
+    width: 100% !important;
+    max-width: 1400px !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+    padding-left: 24px !important;
+    padding-right: 24px !important;
+    box-sizing: border-box !important;
+  }
+
+  .golo-category-row,
+  .choja-category-row {
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: flex-start !important;
+    width: 100% !important;
+    gap: 12px !important;
+    overflow-x: visible !important;
+  }
+
+  .golo-category-pill {
+    flex: 1 1 0 !important;
+    max-width: 118px !important;
+    min-width: 92px !important;
+    width: auto !important;
+    box-sizing: border-box !important;
+  }
+}
+
+@media (min-width: 1536px) {
+  .golo-category-row,
+  .choja-category-row {
+    gap: 14px !important;
+  }
+
+  .golo-category-pill {
+    max-width: 120px !important;
+  }
+}
+
   main,
   section,
   article,
