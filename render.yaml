@@ -1,0 +1,23 @@
+# ==============================================================================
+# Render Blueprint Specification for Ajubaju Web Frontend
+# Documentation: https://render.com/docs/blueprint-spec
+# ==============================================================================
+
+services:
+  - type: web
+    name: ajubaju-web-frontend
+    runtime: node
+    plan: starter
+    region: singapore
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NEXT_PUBLIC_API_URL
+        sync: false
+      - key: INTERNAL_BACKEND_URL
+        sync: false
+      - key: NEXT_PUBLIC_APP_BASE_PATH
+        value: ""

@@ -16,6 +16,7 @@ import Step2BrandingImages from "./components/Step2BrandingImages";
 import Step3SocialMedia from "./components/Step3SocialMedia";
 import Step4ProductsServices from "./components/Step4ProductsServices";
 import Step5OffersDeals from "./components/Step5OffersDeals";
+import StepTemplateCustomization from "./components/StepTemplateCustomization";
 import Step6WebsiteDomain from "./components/Step6WebsiteDomain";
 import PreviewSubmissionModal from "./components/PreviewSubmissionModal";
 
@@ -32,9 +33,14 @@ function CreateWebsiteForm() {
   const stepParam = parseInt(searchParams.get("step") || "1", 10);
 
   const [currentStep, setCurrentStep] = useState(
-    stepParam >= 1 && stepParam <= 6 ? stepParam : 1
+    stepParam >= 1 && stepParam <= FORM_STEPS.length ? stepParam : 1
   );
-  const [completedSteps, setCompletedSteps] = useState([]);
+  const [completedSteps, setCompletedSteps] = useState(() => {
+    if (stepParam > 1) {
+      return Array.from({ length: stepParam - 1 }, (_, i) => i + 1);
+    }
+    return [];
+  });
   const [selectedTemplate, setSelectedTemplate] = useState(() =>
     getTemplatePreviewData(templateParam)
   );
@@ -123,7 +129,21 @@ function CreateWebsiteForm() {
       },
     ],
 
-    // Step 6
+    // Step 6: Template Customization
+    templateCustomization: {
+      heroBadge: "FEATURED STORE",
+      heroHeadline: "Mahalakshmi Chambers – Stationery & Gifts",
+      heroDescription:
+        "Stationery, art supplies and gifts for students, offices and artists. Trusted in Kolhapur since 2012.",
+      heroBtnText: "Learn About Our Products",
+      storyTitle: "Where Every Page Tells a Story",
+      storyText:
+        "Since 2012 we have supplied students, artists and offices with trusted stationery.",
+      catalogHeading: "FEATURED CATALOG ITEMS",
+      catalogBadge: "Online ordering enabled",
+    },
+
+    // Step 7: Website / Domain
     domainType: "subdomain",
     subdomain: "mahalakshmi",
     customDomain: "",
@@ -271,15 +291,12 @@ function CreateWebsiteForm() {
 
     // Step 5 is optional as per design
 
-    if (stepNumber === 6) {
-      if (formData.domainType === "subdomain") {
-        if (!formData.subdomain?.trim()) {
-          errs.subdomain = "Please enter a subdomain.";
-        }
-      } else {
-        if (!formData.customDomain?.trim()) {
-          errs.customDomain = "Please enter your custom domain address.";
-        }
+    // Step 6: Template Customization (Pre-filled with defaults)
+
+    // Step 7: Website / Domain
+    if (stepNumber === 7) {
+      if (!formData.subdomain?.trim()) {
+        errs.subdomain = "Please enter a subdomain.";
       }
     }
 
@@ -297,13 +314,23 @@ function CreateWebsiteForm() {
       setCompletedSteps((prev) => [...prev, currentStep]);
     }
 
-    if (currentStep < 6) {
+    if (currentStep < FORM_STEPS.length) {
       const nextStep = currentStep + 1;
       setCurrentStep(nextStep);
       window.scrollTo({ top: 0, behavior: "smooth" });
     } else {
-      // Step 6 completed -> Show preview completion modal
-      setShowSuccessModal(true);
+      // Step 7 completed -> Save all data and transition to Live Website Preview matching reference UI
+      if (typeof window !== "undefined") {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(formData));
+          if (selectedTemplate) {
+            localStorage.setItem("selected_template", JSON.stringify(selectedTemplate));
+          }
+        } catch (e) {
+          console.warn("Could not save final form draft:", e);
+        }
+      }
+      router.push(`/merchant/mini-website/preview?template=${selectedTemplate?.id || "template1"}`);
     }
   };
 
@@ -417,6 +444,15 @@ function CreateWebsiteForm() {
               )}
 
               {currentStep === 6 && (
+                <StepTemplateCustomization
+                  formData={formData}
+                  onChange={handleDataChange}
+                  selectedTemplate={selectedTemplate}
+                  errors={errors}
+                />
+              )}
+
+              {currentStep === 7 && (
                 <Step6WebsiteDomain
                   formData={formData}
                   onChange={handleDataChange}
@@ -427,7 +463,7 @@ function CreateWebsiteForm() {
               {/* Bottom Navigation Buttons */}
               <FormNavigationButtons
                 currentStep={currentStep}
-                totalSteps={6}
+                totalSteps={FORM_STEPS.length}
                 onBack={handleBack}
                 onNext={handleNext}
                 onSaveDraft={handleSaveDraft}
@@ -448,7 +484,7 @@ function CreateWebsiteForm() {
         onViewPreview={() => {
           setShowSuccessModal(false);
           router.push(
-            `/merchant/templates/${selectedTemplate?.id || "template1"}`
+            `/merchant/mini-website/preview?template=${selectedTemplate?.id || "template1"}`
           );
         }}
       />

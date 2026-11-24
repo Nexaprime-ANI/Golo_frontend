@@ -2,6 +2,7 @@
 
 import React from "react";
 import { Phone, Mail, Clock, MapPin, ChevronDown, MessageSquare } from "lucide-react";
+import WorkingHoursPicker from "./WorkingHoursPicker";
 
 const CATEGORIES = [
   "Stationery & Gifts",
@@ -204,63 +205,42 @@ export default function Step1BusinessInfo({
           </div>
         </div>
 
-        {/* Row 4: Email & Working Hours */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <label className="block text-xs font-bold text-gray-700 mb-1.5">
-              Email <span className="text-rose-500">*</span>
-            </label>
-            <div className="relative">
-              <Mail
-                size={16}
-                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400"
-              />
-              <input
-                type="email"
-                value={formData.email || ""}
-                onChange={(e) => handleInputChange("email", e.target.value)}
-                placeholder="hello@mahalakshmichembers.in"
-                className={`w-full pl-10 pr-3.5 py-2.5 rounded-xl border text-sm text-gray-900 placeholder:text-gray-400 bg-white focus:outline-none transition-all ${
-                  errors.email
-                    ? "border-rose-400 focus:border-rose-500 focus:ring-2 focus:ring-rose-100"
-                    : "border-gray-200 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-50"
-                }`}
-              />
-            </div>
-            {errors.email && (
-              <p className="text-xs text-rose-500 font-medium mt-1">
-                {errors.email}
-              </p>
-            )}
+        {/* Row 4: Email */}
+        <div>
+          <label className="block text-xs font-bold text-gray-700 mb-1.5">
+            Email <span className="text-rose-500">*</span>
+          </label>
+          <div className="relative">
+            <Mail
+              size={16}
+              className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400"
+            />
+            <input
+              type="email"
+              value={formData.email || ""}
+              onChange={(e) => handleInputChange("email", e.target.value)}
+              placeholder="hello@mahalakshmichembers.in"
+              className={`w-full pl-10 pr-3.5 py-2.5 rounded-xl border text-sm text-gray-900 placeholder:text-gray-400 bg-white focus:outline-none transition-all ${
+                errors.email
+                  ? "border-rose-400 focus:border-rose-500 focus:ring-2 focus:ring-rose-100"
+                  : "border-gray-200 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-50"
+              }`}
+            />
           </div>
+          {errors.email && (
+            <p className="text-xs text-rose-500 font-medium mt-1">
+              {errors.email}
+            </p>
+          )}
+        </div>
 
-          <div>
-            <label className="block text-xs font-bold text-gray-700 mb-1.5">
-              Working Hours <span className="text-rose-500">*</span>
-            </label>
-            <div className="relative">
-              <Clock
-                size={16}
-                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400"
-              />
-              <input
-                type="text"
-                value={formData.workingHours || ""}
-                onChange={(e) => handleInputChange("workingHours", e.target.value)}
-                placeholder="Mon - Sat: 10:00 AM - 8:00 PM"
-                className={`w-full pl-10 pr-3.5 py-2.5 rounded-xl border text-sm text-gray-900 placeholder:text-gray-400 bg-white focus:outline-none transition-all ${
-                  errors.workingHours
-                    ? "border-rose-400 focus:border-rose-500 focus:ring-2 focus:ring-rose-100"
-                    : "border-gray-200 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-50"
-                }`}
-              />
-            </div>
-            {errors.workingHours && (
-              <p className="text-xs text-rose-500 font-medium mt-1">
-                {errors.workingHours}
-              </p>
-            )}
-          </div>
+        {/* Row 5: Interactive Working Hours / Schedule Picker */}
+        <div>
+          <WorkingHoursPicker
+            value={formData.workingHours}
+            onChange={(val) => handleInputChange("workingHours", val)}
+            error={errors.workingHours}
+          />
         </div>
 
         {/* Row 5: Address */}

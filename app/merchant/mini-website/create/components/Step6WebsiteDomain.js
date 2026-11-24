@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
-import { Receipt, Info, Check, Globe } from "lucide-react";
+import React from "react";
+import { Receipt, Info, Check } from "lucide-react";
 
 /**
  * Step 6: Website / Domain
@@ -40,37 +40,29 @@ export default function Step6WebsiteDomain({
 
       {/* Domain Options */}
       <div className="space-y-3.5">
-        {/* Option 1: GOLO Subdomain */}
+        {/* Dedicated GOLO Subdomain */}
         <div
-          onClick={() => onChange({ domainType: "subdomain" })}
-          className={`rounded-2xl p-5 bg-white transition-all cursor-pointer ${
-            domainType === "subdomain"
-              ? "border-2 border-[#15803d] shadow-sm"
-              : "border border-gray-200 hover:border-gray-300"
-          }`}
+          className="rounded-2xl p-5 bg-white border-2 border-[#15803d] shadow-sm transition-all"
         >
           <div className="flex items-start gap-3">
             {/* Custom Radio Circle */}
             <div className="pt-0.5">
-              <div
-                className={`w-5 h-5 rounded-full flex items-center justify-center border-2 transition-colors ${
-                  domainType === "subdomain"
-                    ? "border-[#15803d]"
-                    : "border-gray-300"
-                }`}
-              >
-                {domainType === "subdomain" && (
-                  <div className="w-2.5 h-2.5 rounded-full bg-[#15803d]" />
-                )}
+              <div className="w-5 h-5 rounded-full flex items-center justify-center border-2 border-[#15803d] transition-colors">
+                <div className="w-2.5 h-2.5 rounded-full bg-[#15803d]" />
               </div>
             </div>
 
             <div className="flex-1">
-              <h3 className="text-sm sm:text-base font-bold text-gray-900">
-                GOLO Subdomain
-              </h3>
+              <div className="flex items-center gap-2">
+                <h3 className="text-sm sm:text-base font-bold text-gray-900">
+                  GOLO Subdomain
+                </h3>
+                <span className="bg-emerald-50 text-[#15803d] text-[10px] font-extrabold px-2 py-0.5 rounded uppercase border border-emerald-200">
+                  Included
+                </span>
+              </div>
               <p className="text-xs text-gray-500 mt-0.5 font-normal">
-                Free and instant. Your site goes live on a GOLO address.
+                Free and instant. Your storefront goes live on a high-speed GOLO address.
               </p>
 
               {/* Subdomain Input Group */}
@@ -81,7 +73,6 @@ export default function Step6WebsiteDomain({
                     value={subdomain}
                     onChange={handleSubdomainChange}
                     placeholder="yourshop"
-                    disabled={domainType !== "subdomain"}
                     className="px-3.5 py-2 text-sm text-gray-900 focus:outline-none flex-1 min-w-0"
                   />
                   <span className="bg-gray-100 text-gray-600 font-medium text-xs sm:text-sm px-3.5 py-2 border-l border-gray-200 flex items-center select-none">
@@ -90,7 +81,7 @@ export default function Step6WebsiteDomain({
                 </div>
 
                 {/* Availability status */}
-                {subdomain && domainType === "subdomain" && (
+                {subdomain && (
                   <p className="text-xs font-semibold text-emerald-700 flex items-center gap-1.5 mt-2">
                     <Check size={14} className="stroke-[3]" />
                     <span>
@@ -98,61 +89,13 @@ export default function Step6WebsiteDomain({
                     </span>
                   </p>
                 )}
-              </div>
-            </div>
-          </div>
-        </div>
 
-        {/* Option 2: Own Domain */}
-        <div
-          onClick={() => onChange({ domainType: "custom" })}
-          className={`rounded-2xl p-5 bg-white transition-all cursor-pointer ${
-            domainType === "custom"
-              ? "border-2 border-[#15803d] shadow-sm"
-              : "border border-gray-200 hover:border-gray-300"
-          }`}
-        >
-          <div className="flex items-start gap-3">
-            {/* Custom Radio Circle */}
-            <div className="pt-0.5">
-              <div
-                className={`w-5 h-5 rounded-full flex items-center justify-center border-2 transition-colors ${
-                  domainType === "custom"
-                    ? "border-[#15803d]"
-                    : "border-gray-300"
-                }`}
-              >
-                {domainType === "custom" && (
-                  <div className="w-2.5 h-2.5 rounded-full bg-[#15803d]" />
+                {errors.subdomain && (
+                  <p className="text-xs text-rose-500 font-medium mt-1">
+                    {errors.subdomain}
+                  </p>
                 )}
               </div>
-            </div>
-
-            <div className="flex-1">
-              <h3 className="text-sm sm:text-base font-bold text-gray-900">
-                Own Domain
-              </h3>
-              <p className="text-xs text-gray-500 mt-0.5 font-normal">
-                Use your own address, for example www.merchantname.com. Our Technical Team will connect it for you.
-              </p>
-
-              {domainType === "custom" && (
-                <div className="mt-3 max-w-md">
-                  <div className="relative">
-                    <Globe
-                      size={16}
-                      className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400"
-                    />
-                    <input
-                      type="text"
-                      value={customDomain}
-                      onChange={(e) => onChange({ customDomain: e.target.value })}
-                      placeholder="e.g. www.mahalakshmichembers.in"
-                      className="w-full pl-10 pr-3.5 py-2 rounded-xl border border-gray-200 text-sm text-gray-900 placeholder:text-gray-400 bg-white focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-50 transition-all"
-                    />
-                  </div>
-                </div>
-              )}
             </div>
           </div>
         </div>
@@ -244,7 +187,7 @@ export default function Step6WebsiteDomain({
         <Info size={17} className="text-sky-600 mt-0.5 flex-shrink-0" />
         <div className="text-xs text-gray-600 space-y-1 font-normal leading-relaxed">
           <p>
-            You can only choose one option. Your website is published after payment, review and approval.
+            Your website is published on your dedicated GOLO subdomain after payment, review and approval.
           </p>
           <p>
             Template Fee (₹1,999) is <strong className="font-bold text-gray-800">NOT charged now</strong>. It will only be payable after your Mini Website is fully built and ready for launch.

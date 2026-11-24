@@ -10,6 +10,8 @@ import TemplateGrid from "./TemplateGrid.js";
 import { useAuth } from "../../../context/AuthContext";
 import { getMerchantProfile } from "../../../lib/api/merchant";
 import { TEMPLATES_DATA } from "./templatesData.js";
+import Link from "next/link";
+import { ArrowRight, Clock, CheckCircle2 } from "lucide-react";
 
 /**
  * MiniWebsiteLanding Component
@@ -20,6 +22,14 @@ export default function MiniWebsiteLanding() {
   const router = useRouter();
   const { user } = useAuth();
   const [merchantProfile, setMerchantProfile] = useState(null);
+  const [hasActiveBuild, setHasActiveBuild] = useState(false);
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const isLocked = localStorage.getItem("mini_website_form_locked");
+      if (isLocked === "true") setHasActiveBuild(true);
+    }
+  }, []);
 
   useEffect(() => {
     // Optionally load active merchant profile for real store name and stats
@@ -67,6 +77,33 @@ export default function MiniWebsiteLanding() {
 
       {/* 3. Main Showcase Section */}
       <main className="flex-1 max-w-[1360px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        {/* Active Build Status Banner if request is submitted */}
+        {hasActiveBuild && (
+          <div className="mb-6 p-4 rounded-2xl bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-200 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0">
+                <Clock size={18} className="animate-pulse" />
+              </div>
+              <div>
+                <span className="text-[10px] font-bold text-emerald-800 uppercase tracking-wider block">
+                  ACTIVE BUILD IN PROGRESS
+                </span>
+                <p className="font-bold text-sm text-gray-900">
+                  Your website request is being configured by our engineering team!
+                </p>
+              </div>
+            </div>
+
+            <Link
+              href="/merchant/mini-website/status"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#0e623b] hover:bg-[#0a482b] text-white text-xs font-bold transition-all shadow-sm shrink-0"
+            >
+              <span>Track Creation Progress</span>
+              <ArrowRight size={14} />
+            </Link>
+          </div>
+        )}
+
         {/* Reusable Heading & Subtitle */}
         <PageHeader
           titleLine1="Your Business ,"

@@ -35,6 +35,11 @@ export const FORM_STEPS = [
   },
   {
     step: 6,
+    title: "Template Customization",
+    description: "Slogans, copy & highlights",
+  },
+  {
+    step: 7,
     title: "Website / Domain",
     description: "How to publish",
   },
@@ -42,7 +47,7 @@ export const FORM_STEPS = [
 
 /**
  * FormSidebar Component
- * Left progress navigation bar with 6 steps and template switcher.
+ * Left progress navigation bar with 7 steps and template switcher.
  */
 export default function FormSidebar({
   currentStep = 1,
@@ -52,7 +57,7 @@ export default function FormSidebar({
   onChangeTemplate,
 }) {
   const templateTitle = selectedTemplate?.title || "Stationery & Gifts";
-  const progressPercent = Math.min(100, Math.round((currentStep / 6) * 100));
+  const progressPercent = Math.min(100, Math.round((currentStep / FORM_STEPS.length) * 100));
 
   return (
     <aside className="w-full lg:w-72 xl:w-80 flex-shrink-0 space-y-4">
@@ -64,7 +69,7 @@ export default function FormSidebar({
             Create your website
           </span>
           <span className="text-xs font-medium text-gray-400">
-            Step {currentStep} of 6
+            Step {currentStep} of {FORM_STEPS.length}
           </span>
         </div>
 
