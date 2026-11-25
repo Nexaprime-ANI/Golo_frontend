@@ -1,439 +1,622 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React from "react";
 import {
+  ChevronDown,
   MapPin,
   Phone,
   Mail,
   Instagram,
   Facebook,
   Twitter,
-  Clock,
-  ShoppingBag,
-  Menu as MenuIcon,
-  X as CloseIcon,
 } from "lucide-react";
 import { useTemplateBusinessData } from "../hooks/useTemplateBusinessData";
-import {
-  StationeryHandGraphic,
-  PencilCupProductGraphic,
-  NotebookProductGraphic,
-  PaletteProductGraphic,
-} from "../components/PreviewGraphics";
 
-const TEMPLATE1_DEFAULTS = {
-  storeName: "Mahalakshmi Chambers",
-  tagline: "Stationery & Gifts",
-  description:
-    "Stationery, art supplies and gifts for students, offices and artists. Trusted in Kolhapur since 2012.",
-  location: "Laxmipuri, Kolhapur",
-  address: "124 Market Road, Near Bus Stand, Kolhapur",
-  phone: "+91 98765 43210",
-  whatsappNumber: "+91 98765 43210",
-  email: "hello@mahalakshmichembers.in",
-  workingHours: "Mon - Sat: 10:00 AM - 8:00 PM",
-  bannerUrl: null,
-  subdomain: "mahalakshmi",
-  social: {
-    instagram: "instagram.com/mahalakshmichembers",
-    facebook: "facebook.com/mahalakshmichembers",
-    twitter: "twitter.com/mahalakshmichembers",
+const DEFAULT_PRODUCTS = [
+  {
+    id: "p1",
+    name: "Color Ballpoint Pens",
+    price: "$4.00",
+    desc: "A set of 5 color ballpoint pens perfect for drawing, writing and more. Available in 5 colors.",
+    img: "https://images.unsplash.com/photo-1585336261022-680e295ce3fe?auto=format&fit=crop&w=600&q=80",
+    badge: "NEW",
+    stockStatus: "IN STOCK",
   },
-  products: [
-    {
-      id: "p1",
-      name: "Pencil Cup Set",
-      price: "₹149",
-      desc: "Desk pencil cup with 6 colour pencils.",
-      iconType: "cup",
-      cardBg: "bg-[#f0f9ff]",
-    },
-    {
-      id: "p2",
-      name: "Premium Notebook",
-      price: "₹120",
-      desc: "A5 hardbound, 200 ruled pages.",
-      iconType: "notebook",
-      cardBg: "bg-[#fffbeb]",
-    },
-    {
-      id: "p3",
-      name: "Watercolour Palette",
-      price: "₹399",
-      desc: "24-colour artist palette with mixing well.",
-      iconType: "palette",
-      cardBg: "bg-[#f0f9ff]",
-    },
-    {
-      id: "p4",
-      name: "Book Stack Set",
-      price: "₹499",
-      desc: "Set of 3 creative journals with bookmark ribbons.",
-      iconType: "notebook",
-      cardBg: "bg-[#fefce8]",
-    },
-    {
-      id: "p5",
-      name: "Colour Pencil Pack",
-      price: "₹180",
-      desc: "24 pre-sharpened soft-core art pencils.",
-      iconType: "cup",
-      cardBg: "bg-[#fdf2f8]",
-    },
-    {
-      id: "p6",
-      name: "Sketch Pad A4",
-      price: "₹220",
-      desc: "120 GSM heavyweight textured cartridge paper.",
-      iconType: "notebook",
-      cardBg: "bg-[#f0fdf4]",
-    },
-  ],
-};
-
-const PASTEL_BG_COLORS = [
-  "bg-[#f0f9ff]",
-  "bg-[#fffbeb]",
-  "bg-[#f0f9ff]",
-  "bg-[#fefce8]",
-  "bg-[#fdf2f8]",
-  "bg-[#f0fdf4]",
+  {
+    id: "p2",
+    name: "Heavy Artist Ribbons",
+    price: "$5.00",
+    desc: "Premium artistic ribbons for all your decoration and DIY needs. Sold per bundle.",
+    img: "https://images.unsplash.com/photo-1544816155-12df9643f363?auto=format&fit=crop&w=600&q=80",
+    badge: "NEW",
+    stockStatus: "LIMITED",
+  },
+  {
+    id: "p3",
+    name: "Golden Leaf Pens",
+    price: "$3.50",
+    desc: "Traditional design with luxurious golden leaf details. Smooth writing experience.",
+    img: "https://images.unsplash.com/photo-1512820790803-83ca734da794?auto=format&fit=crop&w=600&q=80",
+    badge: "SALE",
+    stockStatus: "IN STOCK",
+  },
+  {
+    id: "p4",
+    name: "Color Ballpoint Pencils",
+    price: "$4.00",
+    desc: "A pack of vibrant colored pencils for artists and students.",
+    img: "https://images.unsplash.com/photo-1513542789411-b6a5d4f31634?auto=format&fit=crop&w=600&q=80",
+    badge: "NEW",
+    stockStatus: "IN STOCK",
+  },
+  {
+    id: "p5",
+    name: "Fine Artist Brushes",
+    price: "$8.50",
+    desc: "Professional grade brushes for watercolor, acrylics, and oil painting.",
+    img: "https://images.unsplash.com/photo-1513364776144-60967b0f800f?auto=format&fit=crop&w=600&q=80",
+    badge: "NEW",
+    stockStatus: "LIMITED",
+  },
+  {
+    id: "p6",
+    name: "Blank Canvas & Easel",
+    price: "$12.00",
+    desc: "Start your masterpiece with our premium stretched canvas and mini wooden easel.",
+    img: "https://images.unsplash.com/photo-1541961017774-22349e4a1262?auto=format&fit=crop&w=600&q=80",
+    badge: "SALE",
+    stockStatus: "IN STOCK",
+  },
 ];
 
+const TEMPLATE1_DEFAULTS = {
+  storeName: "Jumbo Stationary",
+  tagline: "Stationery & Gifts",
+  description:
+    "Curating quality stationary and modern supplies for the creative individual. Your haven for high-quality products.",
+  location: "123 STATIONARY ST, NEW YORK",
+  address: "123 Stationary St, NY",
+  phone: "+1 234 567 8900",
+  whatsappNumber: "+1 234 567 8900",
+  email: "hello@jumbo.com",
+  workingHours: "Mon - Sat: 9:00 AM - 8:00 PM",
+  bannerUrl:
+    "https://images.unsplash.com/photo-1544816155-12df9643f363?auto=format&fit=crop&w=1000&q=80",
+  storyImg:
+    "https://images.unsplash.com/photo-1524995997946-a1c2e315a42f?auto=format&fit=crop&w=1000&q=80",
+  testimonialQuote:
+    "\"Highly recommended stationary store in town. Best quality products, wide selection, and great service. I've found everything I needed for my artwork!\"",
+  heroHeadline: "Jumbo\nStationary",
+  heroBtnText: "Explore All Our Products",
+  highlight1Title: "10,000+ Customers",
+  highlight1Desc: "Providing reliable products for your everyday needs.",
+  highlight2Title: "Best Quality",
+  highlight2Desc: "Find all your stationary needs in one place with best quality.",
+  storyTitle: "Where Every Cup\nTells a Story",
+  storyText1:
+    "Immerse yourself in our collection and discover the joy of creating your best work with Jumbo Stationary. Let us fuel your creativity. Every product we make is crafted with premium quality materials, and a commitment to excellence.",
+  storyText2:
+    "When you put pen to paper, it gives you peace of mind. Let your ideas flow freely, with a trusted brand behind you, and a world of imagination ahead. Discover why \"Jumbo\" is a name you can trust, with quality in your hand.",
+  products: DEFAULT_PRODUCTS,
+  social: {
+    instagram: "instagram.com/jumbostationary",
+    facebook: "facebook.com/jumbostationary",
+    twitter: "twitter.com/jumbostationary",
+  },
+};
+
+function scrollTo(id) {
+  if (typeof document === "undefined") return;
+  const el = document.getElementById(id);
+  if (el) {
+    el.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+}
+
 /**
- * Template 1 View: Stationery & Gifts (Single Page Website)
- * Reuses the exact original UI, colors, layout, styling, and graphics matching the reference design.
+ * Teammate's Original Single-Page Template: Jumbo Stationary
+ * Restored from git history (commit 2043b1b / 84cdd1c)
+ * UI, layout, styling, and structural classes 100% preserved.
+ * Dynamic merchant data & template customizations connected cleanly with fallbacks.
  */
-export default function Template1View({
-  previewMode = "desktop",
-  customData = null,
-  subPage = "home",
-  onNavigate,
-}) {
+export default function Template1View({ previewMode = "desktop", customData = null }) {
   const data = useTemplateBusinessData("template1", TEMPLATE1_DEFAULTS, customData);
   const isMobile = previewMode === "mobile";
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
-  const scrollTo = (id, pageKey) => {
-    setIsMobileMenuOpen(false);
-    if (onNavigate && pageKey) {
-      onNavigate(pageKey);
-    }
-    const el = document.getElementById(id);
-    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
-  };
+  const productsList =
+    Array.isArray(data.products) && data.products.length > 0
+      ? data.products
+      : DEFAULT_PRODUCTS;
 
-  useEffect(() => {
-    if (subPage === "products") {
-      const el = document.getElementById("t1-products");
-      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
-    } else if (subPage === "about") {
-      const el = document.getElementById("t1-about");
-      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
-    } else if (subPage === "contact") {
-      const el = document.getElementById("t1-contact");
-      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
-    } else if (subPage === "home") {
-      const el = document.getElementById("t1-hero");
-      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
-    }
-  }, [subPage]);
-
-  const renderProductGraphic = (item, idx) => {
-    if (item.img && !item.img.includes("unsplash.com/photo-1544816155")) {
-      return (
-        <img
-          src={item.img}
-          alt={item.name}
-          className="w-full h-full object-cover"
-        />
-      );
-    }
-    const mod = idx % 3;
-    if (mod === 0) return <PencilCupProductGraphic className="w-12 h-12" />;
-    if (mod === 1) return <NotebookProductGraphic className="w-12 h-12" />;
-    return <PaletteProductGraphic className="w-12 h-12" />;
-  };
+  // Split headline into lines if line breaks exist, or format nicely
+  const headline = data.heroHeadline || data.storeName || "Jumbo\nStationary";
+  const headlineParts = headline.includes("\n")
+    ? headline.split("\n")
+    : headline.includes(" – ")
+    ? headline.split(" – ")
+    : [headline];
 
   return (
-    <div className="w-full min-h-screen bg-white font-sans text-gray-800 antialiased relative">
-      {/* HEADER (Deep Teal) */}
-      <header className="bg-[#115e59] text-white py-3.5 px-4 md:px-10 flex items-center justify-between sticky top-0 z-40 shadow-xs">
-        <div className="flex items-center gap-2.5">
+    <div
+      className={`min-h-screen bg-white font-sans text-gray-800 ${
+        isMobile ? "max-w-[420px] mx-auto text-sm" : "w-full"
+      }`}
+    >
+      {/* HEADER */}
+      <header className="bg-[#32a1c8] text-white py-4 px-6 md:px-12 flex items-center justify-between sticky top-0 z-50">
+        <div className="flex items-center gap-2">
           {data.logoUrl ? (
             <img
               src={data.logoUrl}
-              alt={data.storeName}
-              className="w-8 h-8 rounded-lg object-cover border-2 border-white"
+              alt={data.storeName || "Store"}
+              className="w-8 h-8 rounded-full object-cover border-2 border-white"
             />
           ) : (
-            <div className="w-8 h-8 bg-[#ea580c] rounded-lg flex items-center justify-center font-extrabold text-white text-xs shadow-xs">
-              {data.logoInitials || data.storeName.slice(0, 1).toUpperCase()}
+            <div className="w-8 h-8 bg-white rounded-full flex items-center justify-center">
+              <div className="w-4 h-4 bg-[#32a1c8] rounded-full"></div>
             </div>
           )}
-          <span className="font-bold text-base md:text-lg tracking-tight truncate max-w-[200px] sm:max-w-[320px]">
-            {data.storeName}
+          <span className="font-bold text-xl tracking-tight">
+            {data.storeName || "Jumbo Stationary"}
           </span>
         </div>
 
-        {!isMobile && (
-          <nav className="hidden md:flex items-center gap-7 text-xs font-semibold tracking-wide">
-            <button
-              onClick={() => scrollTo("t1-hero", "home")}
-              className={`hover:text-yellow-200 transition-colors cursor-pointer ${
-                subPage === "home" ? "text-yellow-200 font-bold" : "text-white/90"
-              }`}
-            >
-              Home
-            </button>
-            <button
-              onClick={() => scrollTo("t1-products", "products")}
-              className={`hover:text-yellow-200 transition-colors cursor-pointer ${
-                subPage === "products" ? "text-yellow-200 font-bold" : "text-white/90"
-              }`}
-            >
-              Products
-            </button>
-            <button
-              onClick={() => scrollTo("t1-about", "about")}
-              className={`hover:text-yellow-200 transition-colors cursor-pointer ${
-                subPage === "about" ? "text-yellow-200 font-bold" : "text-white/90"
-              }`}
-            >
-              About Us
-            </button>
-            <button
-              onClick={() => scrollTo("t1-contact", "contact")}
-              className={`hover:text-yellow-200 transition-colors cursor-pointer ${
-                subPage === "contact" ? "text-yellow-200 font-bold" : "text-white/90"
-              }`}
-            >
-              Contact
-            </button>
-          </nav>
-        )}
-
-        <div className="flex items-center gap-2">
-          {isMobile && (
-            <button
-              type="button"
-              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-              className="p-1.5 text-white hover:bg-white/20 rounded-lg transition-colors"
-              aria-label="Toggle navigation menu"
-            >
-              {isMobileMenuOpen ? <CloseIcon size={18} /> : <MenuIcon size={18} />}
-            </button>
-          )}
-        </div>
-      </header>
-
-      {/* MOBILE MENU ACCORDION / DRAWER */}
-      {isMobile && isMobileMenuOpen && (
-        <div className="bg-[#0f4e4a] text-white px-4 py-3 border-t border-white/10 space-y-2 sticky top-[52px] z-30 shadow-md animate-fadeIn">
+        <nav className="hidden md:flex items-center gap-8 text-sm font-medium">
           <button
-            onClick={() => scrollTo("t1-hero", "home")}
-            className="w-full text-left py-1.5 text-xs font-semibold hover:text-yellow-200 border-b border-white/10"
+            onClick={() => scrollTo("hero")}
+            className="hover:text-yellow-200 transition-colors cursor-pointer"
           >
             Home
           </button>
           <button
-            onClick={() => scrollTo("t1-products", "products")}
-            className="w-full text-left py-1.5 text-xs font-semibold hover:text-yellow-200 border-b border-white/10"
+            onClick={() => scrollTo("products")}
+            className="hover:text-yellow-200 transition-colors cursor-pointer"
           >
             Products
           </button>
           <button
-            onClick={() => scrollTo("t1-about", "about")}
-            className="w-full text-left py-1.5 text-xs font-semibold hover:text-yellow-200 border-b border-white/10"
+            onClick={() => scrollTo("about")}
+            className="hover:text-yellow-200 transition-colors cursor-pointer"
           >
             About Us
           </button>
-          <button
-            onClick={() => scrollTo("t1-contact", "contact")}
-            className="w-full text-left py-1.5 text-xs font-semibold hover:text-yellow-200"
-          >
-            Contact
-          </button>
-        </div>
-      )}
+        </nav>
 
-      {/* HERO SECTION (Matching Attached Reference) */}
+        <div className="flex items-center gap-3">
+          <div className="w-8 h-8 rounded-full bg-yellow-400 overflow-hidden border-2 border-white">
+            <img
+              src="https://images.unsplash.com/photo-1438761681033-6461ffad8d80?auto=format&fit=crop&w=100&q=80"
+              alt="Laura"
+              className="w-full h-full object-cover"
+            />
+          </div>
+          <span className="font-medium text-sm hidden sm:block">Laura</span>
+        </div>
+      </header>
+
+      {/* HERO SECTION */}
       <section
-        id="t1-hero"
-        className="py-10 md:py-14 px-4 md:px-10 max-w-[1300px] mx-auto overflow-hidden"
+        id="hero"
+        className="relative pt-12 pb-24 px-6 md:px-12 max-w-[1400px] mx-auto overflow-hidden"
       >
-        <div className="flex flex-col md:flex-row items-center gap-8 md:gap-14">
-          {/* Left: Illustration / Banner Box */}
-          <div className="w-full md:w-1/2 flex items-center justify-center">
-            {data.bannerUrl ? (
-              <div className="w-full aspect-[4/3] rounded-[32px] overflow-hidden shadow-sm border border-gray-100">
-                <img
-                  src={data.bannerUrl}
-                  alt={data.storeName}
-                  className="w-full h-full object-cover"
-                />
-              </div>
-            ) : (
-              <div className="w-full aspect-[4/3] max-w-[420px] bg-[#ecfeff] rounded-[32px] p-6 flex items-center justify-center border border-cyan-100 shadow-2xs">
-                <StationeryHandGraphic className="w-40 h-40 sm:w-56 sm:h-56" />
-              </div>
-            )}
+        {/* Yellow corner accent */}
+        <div
+          className="absolute top-0 left-0 w-32 h-32 bg-[#ffc107]"
+          style={{ clipPath: "polygon(0 0, 100% 0, 0 100%)" }}
+        ></div>
+
+        <div className="relative z-10 flex flex-col md:flex-row shadow-2xl rounded-sm overflow-hidden">
+          {/* Left image */}
+          <div className="md:w-1/2 h-[400px] md:h-[600px] relative">
+            <img
+              src={
+                data.bannerUrl ||
+                "https://images.unsplash.com/photo-1544816155-12df9643f363?auto=format&fit=crop&w=1000&q=80"
+              }
+              alt={data.storeName || "Stationary Store"}
+              className="w-full h-full object-cover"
+            />
           </div>
 
-          {/* Right: Store Headline & Actions */}
-          <div className="w-full md:w-1/2 flex flex-col justify-center space-y-4">
-            <div className="inline-block px-3 py-1 bg-amber-100 text-amber-900 text-[10px] font-bold rounded-full uppercase tracking-wider self-start">
-              {data.heroBadge || "FEATURED STORE"}
-            </div>
-
-            <h1 className="text-3xl md:text-5xl font-serif font-extrabold text-[#c26207] leading-tight tracking-tight">
-              {data.heroHeadline || `${data.storeName}${data.category ? ` – ${data.category}` : ""}`}
+          {/* Right content */}
+          <div className="md:w-1/2 bg-white p-10 md:p-16 flex flex-col justify-center border border-gray-100">
+            <h1 className="text-5xl md:text-7xl font-bold text-[#ffc107] leading-none mb-6">
+              {headlineParts.map((part, i) => (
+                <React.Fragment key={i}>
+                  {part}
+                  {i < headlineParts.length - 1 && <br />}
+                </React.Fragment>
+              ))}
             </h1>
 
-            <p className="text-xs md:text-sm text-gray-600 leading-relaxed max-w-md">
-              {data.heroDescription || data.description}
-            </p>
+            <div className="flex items-center gap-2 text-gray-500 mb-10 text-sm font-medium tracking-widest uppercase">
+              <MapPin size={16} className="text-[#ffc107] shrink-0" />
+              <span>
+                {data.address || data.location || "123 STATIONARY ST, NEW YORK"}
+              </span>
+            </div>
 
-            <div className="pt-2">
+            <div className="grid grid-cols-2 gap-8 mb-12">
+              <div>
+                <h3 className="font-bold text-gray-900 mb-2 flex items-center gap-2">
+                  <div className="w-1.5 h-1.5 bg-[#ffc107] rounded-full"></div>
+                  {data.highlight1Title || "10,000+ Customers"}
+                </h3>
+                <p className="text-xs text-gray-500 leading-relaxed">
+                  {data.highlight1Desc ||
+                    "Providing reliable products for your everyday needs."}
+                </p>
+              </div>
+              <div>
+                <h3 className="font-bold text-gray-900 mb-2 flex items-center gap-2">
+                  <div className="w-1.5 h-1.5 bg-[#ffc107] rounded-full"></div>
+                  {data.highlight2Title || "Best Quality"}
+                </h3>
+                <p className="text-xs text-gray-500 leading-relaxed">
+                  {data.highlight2Desc ||
+                    "Find all your stationary needs in one place with best quality."}
+                </p>
+              </div>
+            </div>
+
+            <div>
               <button
-                onClick={() => scrollTo("t1-products", "products")}
-                className="bg-[#d95b00] hover:bg-[#b84e00] text-white font-bold text-xs px-6 py-3 rounded-lg transition-all shadow-xs cursor-pointer inline-flex items-center gap-2"
+                onClick={() => scrollTo("products")}
+                className="border-2 border-[#ffc107] text-[#ffc107] hover:bg-[#ffc107] hover:text-white transition-colors px-8 py-3 rounded-full font-bold text-sm tracking-wide cursor-pointer"
               >
-                <span>{data.heroBtnText || "Learn About Our Products"}</span>
+                {data.heroBtnText || "Explore All Our Products"}
               </button>
             </div>
           </div>
         </div>
       </section>
 
-      {/* STORY STRIP (Soft Light Mint/Cyan) */}
-      <section
-        id="t1-about"
-        className="w-full bg-[#e6f4f1] py-5 px-4 md:px-10 border-y border-teal-100"
-      >
-        <div className="max-w-[1300px] mx-auto flex flex-col sm:flex-row items-baseline gap-2 sm:gap-4">
-          <h2 className="font-serif font-bold text-base sm:text-lg text-[#0f766e]">
-            {data.storyTitle || "Where Every Page Tells a Story"}
+      {/* OUR STORY SECTION */}
+      <section id="about" className="flex flex-col md:flex-row">
+        <div className="md:w-1/2 bg-[#b5d8e6] p-12 md:p-24 flex flex-col justify-center items-center text-center">
+          <div className="flex items-center gap-2 mb-6">
+            <div className="w-4 h-4 rounded-full border-2 border-gray-800 flex items-center justify-center">
+              <div className="w-1 h-1 bg-gray-800 rounded-full"></div>
+            </div>
+            <span className="text-xs font-bold tracking-[0.2em] text-gray-800 uppercase">
+              Our Story
+            </span>
+          </div>
+
+          <h2 className="text-4xl md:text-5xl font-serif text-[#297895] mb-8 leading-tight">
+            {(data.storyTitle || "Where Every Cup\nTells a Story")
+              .split("\n")
+              .map((line, idx) => (
+                <React.Fragment key={idx}>
+                  {line}
+                  {idx === 0 && <br />}
+                </React.Fragment>
+              ))}
           </h2>
-          <p className="text-xs text-teal-900/80">
-            {data.storyText || data.description}
+
+          <div className="max-w-md space-y-6 text-sm text-gray-700 leading-relaxed">
+            <p>
+              {data.storyText1 ||
+                data.description ||
+                "Immerse yourself in our collection and discover the joy of creating your best work with Jumbo Stationary. Let us fuel your creativity. Every product we make is crafted with premium quality materials, and a commitment to excellence."}
+            </p>
+            <p className="font-medium text-gray-900">
+              {data.storyText2 ||
+                'When you put pen to paper, it gives you peace of mind. Let your ideas flow freely, with a trusted brand behind you, and a world of imagination ahead. Discover why "Jumbo" is a name you can trust, with quality in your hand.'}
+            </p>
+          </div>
+        </div>
+
+        <div className="md:w-1/2 h-[400px] md:h-auto min-h-[500px]">
+          <img
+            src={
+              data.storyImg ||
+              "https://images.unsplash.com/photo-1524995997946-a1c2e315a42f?auto=format&fit=crop&w=1000&q=80"
+            }
+            alt="Our Story"
+            className="w-full h-full object-cover"
+          />
+        </div>
+      </section>
+
+      {/* PRODUCTS SECTION */}
+      <section id="products" className="py-20 px-6 md:px-12 max-w-[1400px] mx-auto">
+        <div className="flex justify-between items-center mb-10 border-b border-gray-200 pb-4">
+          <div className="flex items-center gap-2 text-sm text-gray-500">
+            <span className="w-4 h-[1px] bg-gray-400"></span>
+            <span>
+              SHOWING 1-{Math.min(productsList.length, 6)} OF {productsList.length} PRODUCTS
+            </span>
+          </div>
+
+          <div className="relative">
+            <button className="flex items-center gap-4 text-sm font-medium border border-gray-200 rounded px-4 py-2 hover:bg-gray-50">
+              Sort by: Featured
+              <ChevronDown size={14} />
+            </button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-12">
+          {productsList.map((item, idx) => (
+            <div key={item.id || idx} className="group cursor-pointer">
+              <div className="relative aspect-square overflow-hidden mb-4 rounded-sm bg-gray-100">
+                <div className="absolute top-3 left-3 z-10 flex gap-2">
+                  <span className="bg-white text-xs font-bold px-2 py-1 rounded-sm shadow-sm">
+                    {item.badge || (idx % 2 === 0 ? "NEW" : "SALE")}
+                  </span>
+                  <span className="bg-white text-xs font-bold px-2 py-1 rounded-sm shadow-sm">
+                    {item.stockStatus || "IN STOCK"}
+                  </span>
+                </div>
+                <img
+                  src={
+                    item.img ||
+                    item.imageUrl ||
+                    DEFAULT_PRODUCTS[idx % DEFAULT_PRODUCTS.length].img
+                  }
+                  alt={item.name}
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                />
+              </div>
+              <div className="flex justify-between items-start mb-2">
+                <h3 className="font-bold text-gray-900 text-lg">{item.name}</h3>
+                <span className="font-bold text-[#ffc107]">{item.price}</span>
+              </div>
+              <p className="text-sm text-gray-500 mb-4 line-clamp-2">
+                {item.desc || item.description}
+              </p>
+            </div>
+          ))}
+        </div>
+
+        {/* Pagination */}
+        <div className="flex justify-center items-center gap-4 mt-16">
+          <button className="text-sm font-bold text-[#ffc107] border-b-2 border-[#ffc107] pb-1 uppercase tracking-wider">
+            PREV
+          </button>
+          <div className="flex gap-2">
+            <button className="w-8 h-8 rounded-full bg-gray-100 text-gray-800 text-sm font-bold hover:bg-gray-200">
+              1
+            </button>
+            <button className="w-8 h-8 rounded-full text-gray-500 text-sm font-bold hover:bg-gray-100">
+              2
+            </button>
+            <button className="w-8 h-8 rounded-full text-gray-500 text-sm font-bold hover:bg-gray-100">
+              3
+            </button>
+          </div>
+          <button className="text-sm font-bold text-gray-400 pb-1 uppercase tracking-wider hover:text-gray-800">
+            NEXT
+          </button>
+        </div>
+      </section>
+
+      {/* TESTIMONIAL SECTION */}
+      <section className="flex flex-col md:flex-row bg-[#b5d8e6] mb-20">
+        <div className="md:w-1/2 p-12 md:p-24 flex flex-col justify-center items-center text-center">
+          <div className="w-24 h-24 rounded-full overflow-hidden mb-8 border-4 border-white shadow-lg">
+            <img
+              src="https://images.unsplash.com/photo-1438761681033-6461ffad8d80?auto=format&fit=crop&w=200&q=80"
+              alt="Customer"
+              className="w-full h-full object-cover"
+            />
+          </div>
+          <p className="text-lg md:text-xl font-medium text-gray-900 max-w-md leading-relaxed italic">
+            {data.testimonialQuote ||
+              '"Highly recommended stationary store in town. Best quality products, wide selection, and great service. I\'ve found everything I needed for my artwork!"'}
           </p>
         </div>
-      </section>
-
-      {/* CATALOG / PRODUCTS SECTION */}
-      <section
-        id="t1-products"
-        className="py-10 md:py-14 px-4 md:px-10 max-w-[1300px] mx-auto"
-      >
-        <div className="flex items-center justify-between mb-8 pb-3 border-b border-gray-100">
-          <div className="flex items-center gap-2">
-            <h3 className="text-xs sm:text-sm font-bold text-gray-800 uppercase tracking-wider">
-              {data.catalogHeading || "FEATURED CATALOG ITEMS"} ({data.products.length})
-            </h3>
-          </div>
-          <span className="text-xs text-gray-400 font-medium hidden sm:inline">
-            {data.catalogBadge || "Online ordering enabled"}
-          </span>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          {data.products.map((item, idx) => {
-            const cardBg = PASTEL_BG_COLORS[idx % PASTEL_BG_COLORS.length];
-            return (
-              <div
-                key={item.id}
-                className="rounded-2xl border border-gray-100 overflow-hidden shadow-2xs hover:shadow-md transition-all flex flex-col justify-between group bg-white"
-              >
-                <div
-                  className={`h-40 ${cardBg} flex items-center justify-center p-4 overflow-hidden relative`}
-                >
-                  {renderProductGraphic(item, idx)}
-                </div>
-                <div className="p-4 bg-white flex flex-col justify-between border-t border-gray-50">
-                  <h4 className="font-bold text-xs sm:text-sm text-gray-900 line-clamp-1">
-                    {item.name}
-                  </h4>
-                  <div className="mt-2 flex items-center justify-between">
-                    <span className="text-sm font-extrabold text-gray-900">
-                      {item.price}
-                    </span>
-                    <span className="text-[11px] font-bold text-[#115e59] group-hover:underline">
-                      View
-                    </span>
-                  </div>
-                </div>
-              </div>
-            );
-          })}
+        <div className="md:w-1/2 h-[300px] md:h-auto min-h-[400px]">
+          <img
+            src="https://images.unsplash.com/photo-1544816155-12df9643f363?auto=format&fit=crop&w=1000&q=80"
+            alt="Store Testimonial"
+            className="w-full h-full object-cover"
+          />
         </div>
       </section>
 
-      {/* CONTACT / FOOTER INFO SECTION */}
-      <section id="t1-contact" className="bg-[#f8fafc] py-10 px-4 md:px-10 border-t border-gray-100">
-        <div className="max-w-[1300px] mx-auto grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="bg-white p-5 rounded-2xl border border-gray-100 flex items-center gap-3.5 shadow-2xs">
-            <div className="w-10 h-10 rounded-full bg-teal-50 text-[#115e59] flex items-center justify-center shrink-0">
+      {/* CONTACT SECTION */}
+      <section className="max-w-[1000px] mx-auto px-6 mb-24">
+        <h2 className="text-3xl md:text-4xl font-serif text-[#ffc107] text-center mb-12">
+          {data.storeName || "Jumbo Stationary"}
+        </h2>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
+          <div className="border border-gray-200 rounded-sm p-6 flex flex-col items-center text-center gap-3 bg-white hover:shadow-lg transition-shadow">
+            <div className="w-10 h-10 rounded-full bg-[#f0f9fb] text-[#32a1c8] flex items-center justify-center">
               <Phone size={18} />
             </div>
-            <div className="min-w-0">
-              <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">
+            <div>
+              <p className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-1">
                 CALL US
               </p>
-              <p className="text-xs font-semibold text-gray-900 truncate">
-                {data.phone || data.whatsappNumber}
+              <p className="font-medium text-gray-900">
+                {data.phone || data.whatsappNumber || "+1 234 567 8900"}
               </p>
             </div>
           </div>
 
-          <div className="bg-white p-5 rounded-2xl border border-gray-100 flex items-center gap-3.5 shadow-2xs">
-            <div className="w-10 h-10 rounded-full bg-teal-50 text-[#115e59] flex items-center justify-center shrink-0">
-              <Mail size={18} />
-            </div>
-            <div className="min-w-0">
-              <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">
-                EMAIL US
-              </p>
-              <p className="text-xs font-semibold text-gray-900 truncate">
-                {data.email}
-              </p>
-            </div>
-          </div>
-
-          <div className="bg-white p-5 rounded-2xl border border-gray-100 flex items-center gap-3.5 shadow-2xs">
-            <div className="w-10 h-10 rounded-full bg-teal-50 text-[#115e59] flex items-center justify-center shrink-0">
+          <div className="border border-gray-200 rounded-sm p-6 flex flex-col items-center text-center gap-3 bg-white hover:shadow-lg transition-shadow">
+            <div className="w-10 h-10 rounded-full bg-[#f0f9fb] text-[#32a1c8] flex items-center justify-center">
               <MapPin size={18} />
             </div>
-            <div className="min-w-0">
-              <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">
-                LOCATION
+            <div>
+              <p className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-1">
+                VISIT US
               </p>
-              <p className="text-xs font-semibold text-gray-900 truncate">
-                {data.address || data.location}
+              <p className="font-medium text-gray-900">
+                {data.address || data.location || "123 Stationary St, NY"}
               </p>
             </div>
           </div>
+
+          <div className="border border-gray-200 rounded-sm p-6 flex flex-col items-center text-center gap-3 bg-white hover:shadow-lg transition-shadow">
+            <div className="w-10 h-10 rounded-full bg-[#f0f9fb] text-[#32a1c8] flex items-center justify-center">
+              <Mail size={18} />
+            </div>
+            <div>
+              <p className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-1">
+                EMAIL US
+              </p>
+              <p className="font-medium text-gray-900">
+                {data.email || "hello@jumbo.com"}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div className="bg-[#b5d8e6] p-8 md:p-12 rounded-sm relative overflow-hidden">
+          <h3 className="text-xl font-bold text-[#297895] mb-6 flex items-center gap-2">
+            <div className="w-2 h-2 bg-[#ffc107] rounded-full"></div>
+            OUR DETAILS
+          </h3>
+
+          <form className="grid grid-cols-1 md:grid-cols-2 gap-6 relative z-10">
+            <div className="space-y-4">
+              <div>
+                <label className="block text-xs font-bold text-gray-700 mb-1">
+                  Name
+                </label>
+                <input
+                  type="text"
+                  className="w-full px-4 py-3 bg-white/80 border border-transparent focus:border-white rounded-sm outline-none transition-colors"
+                  placeholder="Your Name"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-gray-700 mb-1">
+                  Email
+                </label>
+                <input
+                  type="email"
+                  className="w-full px-4 py-3 bg-white/80 border border-transparent focus:border-white rounded-sm outline-none transition-colors"
+                  placeholder="Your Email"
+                />
+              </div>
+            </div>
+            <div className="flex flex-col h-full">
+              <label className="block text-xs font-bold text-gray-700 mb-1">
+                Message
+              </label>
+              <textarea
+                className="w-full flex-1 min-h-[100px] px-4 py-3 bg-white/80 border border-transparent focus:border-white rounded-sm outline-none transition-colors resize-none mb-4"
+                placeholder="Your Message"
+              ></textarea>
+              <button
+                type="button"
+                className="w-full md:w-auto self-center md:self-end bg-[#ffc107] text-white font-bold px-10 py-3 rounded-full hover:bg-yellow-500 transition-colors shadow-md cursor-pointer"
+              >
+                Submit
+              </button>
+            </div>
+          </form>
         </div>
       </section>
 
       {/* FOOTER */}
-      <footer className="bg-[#0f4e4a] text-white py-8 px-4 md:px-10">
-        <div className="max-w-[1300px] mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-2">
-            <div className="w-5 h-5 bg-[#ea580c] rounded flex items-center justify-center font-bold text-white text-[10px]">
-              {data.logoInitials || data.storeName.slice(0, 1).toUpperCase()}
+      <footer className="bg-[#3B9DB9] text-white py-16 px-6 md:px-12">
+        <div className="max-w-[1400px] mx-auto grid grid-cols-1 md:grid-cols-4 gap-12 relative">
+          <div className="space-y-5 md:pr-8">
+            <div className="flex items-center gap-2">
+              <div className="w-6 h-6 border-[2.5px] border-white rotate-45 shrink-0 ml-1"></div>
+              <span className="font-serif font-bold text-xl tracking-tight ml-2">
+                {data.storeName || "Jumbo Stationary"}
+              </span>
             </div>
-            <span className="font-bold text-sm">{data.storeName}</span>
+            <p className="text-[13px] text-white/90 leading-relaxed font-medium">
+              {data.footerDesc ||
+                data.description ||
+                "Curating quality stationary and modern supplies for the creative individual. Your haven for high-quality products."}
+            </p>
           </div>
 
-          <p className="text-xs text-white/75 text-center">
-            &copy; {new Date().getFullYear()} {data.storeName}. All rights reserved.
-          </p>
+          <div>
+            <h4 className="font-serif font-bold text-base mb-5 text-white tracking-wide">
+              Shop Collections
+            </h4>
+            <ul className="space-y-4 text-[13px] text-white/90 font-medium">
+              <li>
+                <button
+                  onClick={() => scrollTo("hero")}
+                  className="hover:opacity-80 transition-opacity cursor-pointer"
+                >
+                  Home
+                </button>
+              </li>
+              <li>
+                <button
+                  onClick={() => scrollTo("products")}
+                  className="hover:opacity-80 transition-opacity cursor-pointer"
+                >
+                  Products
+                </button>
+              </li>
+            </ul>
+          </div>
 
-          <div className="flex items-center gap-4 text-white/80">
-            {data.social?.instagram && <Instagram size={16} />}
-            {data.social?.facebook && <Facebook size={16} />}
-            {data.social?.twitter && <Twitter size={16} />}
+          <div>
+            <h4 className="font-serif font-bold text-base mb-5 text-white tracking-wide">
+              Information
+            </h4>
+            <ul className="space-y-4 text-[13px] text-white/90 font-medium">
+              <li>
+                <button
+                  onClick={() => scrollTo("about")}
+                  className="hover:opacity-80 transition-opacity cursor-pointer"
+                >
+                  Our Story
+                </button>
+              </li>
+            </ul>
+          </div>
+
+          <div className="relative">
+            <h4 className="font-serif font-bold text-base mb-5 text-white tracking-wide">
+              Connect
+            </h4>
+            <ul className="space-y-4 text-[13px] text-white/90 font-medium md:mb-12">
+              <li className="flex items-center gap-3">
+                <Mail size={16} /> {data.email || "hello@jumbostationary.com"}
+              </li>
+              <li className="flex items-center gap-3">
+                <MapPin size={16} />{" "}
+                {data.address || data.location || "123 Stationary Ave, NY"}
+              </li>
+            </ul>
+
+            <div className="flex gap-5 mt-8 md:mt-0 md:absolute md:bottom-0 md:right-0">
+              {data.social?.instagram && (
+                <a
+                  href={`https://${data.social.instagram.replace(/^https?:\/\//, "")}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="hover:opacity-80 transition-opacity"
+                >
+                  <Instagram size={18} strokeWidth={2} />
+                </a>
+              )}
+              {data.social?.facebook && (
+                <a
+                  href={`https://${data.social.facebook.replace(/^https?:\/\//, "")}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="hover:opacity-80 transition-opacity"
+                >
+                  <Facebook size={18} strokeWidth={2} />
+                </a>
+              )}
+              {data.social?.twitter && (
+                <a
+                  href={`https://${data.social.twitter.replace(/^https?:\/\//, "")}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="hover:opacity-80 transition-opacity"
+                >
+                  <Twitter size={18} strokeWidth={2} />
+                </a>
+              )}
+            </div>
           </div>
         </div>
       </footer>

@@ -291,25 +291,7 @@ export default function EditDetailsDrawer({
             <div className="space-y-4">
               <div>
                 <label className="block text-xs font-bold text-gray-800 mb-1">
-                  Hero Top Badge
-                </label>
-                <input
-                  type="text"
-                  value={formState.templateCustomization?.heroBadge || ""}
-                  onChange={(e) =>
-                    handleChange("templateCustomization", {
-                      ...(formState.templateCustomization || {}),
-                      heroBadge: e.target.value,
-                    })
-                  }
-                  placeholder="e.g. FEATURED STORE"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-emerald-600"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-gray-800 mb-1">
-                  Hero Slogan / Headline
+                  Hero Store Headline
                 </label>
                 <input
                   type="text"
@@ -320,32 +302,14 @@ export default function EditDetailsDrawer({
                       heroHeadline: e.target.value,
                     })
                   }
-                  placeholder="e.g. Mahalakshmi Chambers – Stationery & Gifts"
+                  placeholder="e.g. Jumbo Stationary"
                   className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-emerald-600"
                 />
               </div>
 
               <div>
                 <label className="block text-xs font-bold text-gray-800 mb-1">
-                  Hero Short Description
-                </label>
-                <textarea
-                  rows={2}
-                  value={formState.templateCustomization?.heroDescription || ""}
-                  onChange={(e) =>
-                    handleChange("templateCustomization", {
-                      ...(formState.templateCustomization || {}),
-                      heroDescription: e.target.value,
-                    })
-                  }
-                  placeholder="Short introductory description under headline"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-emerald-600 leading-relaxed"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-gray-800 mb-1">
-                  Hero Button Label
+                  Explore Button Label
                 </label>
                 <input
                   type="text"
@@ -356,72 +320,62 @@ export default function EditDetailsDrawer({
                       heroBtnText: e.target.value,
                     })
                   }
-                  placeholder="e.g. Learn About Our Products"
+                  placeholder="e.g. Explore All Our Products"
                   className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-emerald-600"
                 />
               </div>
 
               <div>
                 <label className="block text-xs font-bold text-gray-800 mb-1">
-                  Story Banner Motto / Headline
+                  Story Headline
                 </label>
                 <input
                   type="text"
-                  value={
-                    formState.templateCustomization?.storyTitle ||
-                    formState.templateCustomization?.bannerTitle ||
-                    ""
-                  }
+                  value={formState.templateCustomization?.storyTitle || ""}
                   onChange={(e) =>
                     handleChange("templateCustomization", {
                       ...(formState.templateCustomization || {}),
                       storyTitle: e.target.value,
-                      bannerTitle: e.target.value,
                     })
                   }
-                  placeholder="e.g. Where Every Page Tells a Story"
+                  placeholder="e.g. Where Every Cup Tells a Story"
                   className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-emerald-600"
                 />
               </div>
 
               <div>
                 <label className="block text-xs font-bold text-gray-800 mb-1">
-                  Story Detailed Narrative
+                  Story Narrative (Paragraph 1)
                 </label>
                 <textarea
                   rows={2}
-                  value={
-                    formState.templateCustomization?.storyText ||
-                    formState.templateCustomization?.bannerSubtitle ||
-                    ""
-                  }
+                  value={formState.templateCustomization?.storyText1 || ""}
                   onChange={(e) =>
                     handleChange("templateCustomization", {
                       ...(formState.templateCustomization || {}),
-                      storyText: e.target.value,
-                      bannerSubtitle: e.target.value,
+                      storyText1: e.target.value,
                     })
                   }
-                  placeholder="Tell your customers about your background or quality commitment"
+                  placeholder="Tell your customers about your background, collection, and quality commitment"
                   className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-emerald-600 leading-relaxed"
                 />
               </div>
 
               <div>
                 <label className="block text-xs font-bold text-gray-800 mb-1">
-                  Catalog Section Heading
+                  Featured Customer Quote
                 </label>
-                <input
-                  type="text"
-                  value={formState.templateCustomization?.catalogHeading || ""}
+                <textarea
+                  rows={2}
+                  value={formState.templateCustomization?.testimonialQuote || ""}
                   onChange={(e) =>
                     handleChange("templateCustomization", {
                       ...(formState.templateCustomization || {}),
-                      catalogHeading: e.target.value,
+                      testimonialQuote: e.target.value,
                     })
                   }
-                  placeholder="e.g. FEATURED CATALOG ITEMS"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-emerald-600"
+                  placeholder='e.g. "Highly recommended stationary store in town..."'
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-emerald-600 leading-relaxed italic"
                 />
               </div>
             </div>

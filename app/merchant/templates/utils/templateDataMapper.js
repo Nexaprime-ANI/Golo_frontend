@@ -185,33 +185,43 @@ export function mapFormDataToTemplateSchema(formData, templateId = "template1", 
     ? `${rawSubdomain}.ajubaju.com`
     : formData.customDomain || `${rawSubdomain}.ajubaju.com`;
 
-  // 8. Template-Specific Customizations (Phase 1: Single-Page Template)
+  // 8. Template-Specific Customizations (Phase 1: Single-Page Template - Jumbo Stationary)
   const custom = formData.templateCustomization || {};
-  const heroBadge = custom.heroBadge || defaults.heroBadge || "FEATURED STORE";
   const heroHeadline =
     custom.heroHeadline ||
     defaults.heroHeadline ||
-    `${storeName}${category ? ` – ${category}` : ""}`;
-  const heroDescription =
-    custom.heroDescription || defaults.heroDescription || description;
+    (storeName ? storeName : "Jumbo\nStationary");
   const heroBtnText =
-    custom.heroBtnText || defaults.heroBtnText || "Learn About Our Products";
+    custom.heroBtnText || defaults.heroBtnText || "Explore All Our Products";
+  const highlight1Title =
+    custom.highlight1Title || defaults.highlight1Title || "10,000+ Customers";
+  const highlight1Desc =
+    custom.highlight1Desc ||
+    defaults.highlight1Desc ||
+    "Providing reliable products for your everyday needs.";
+  const highlight2Title =
+    custom.highlight2Title || defaults.highlight2Title || "Best Quality";
+  const highlight2Desc =
+    custom.highlight2Desc ||
+    defaults.highlight2Desc ||
+    "Find all your stationary needs in one place with best quality.";
   const storyTitle =
     custom.storyTitle ||
-    custom.bannerTitle ||
     defaults.storyTitle ||
-    defaults.bannerTitle ||
-    "Where Every Page Tells a Story";
-  const storyText =
-    custom.storyText ||
-    custom.bannerSubtitle ||
-    defaults.storyText ||
-    defaults.bannerSubtitle ||
-    description;
-  const catalogHeading =
-    custom.catalogHeading || defaults.catalogHeading || "FEATURED CATALOG ITEMS";
-  const catalogBadge =
-    custom.catalogBadge || defaults.catalogBadge || "Online ordering enabled";
+    "Where Every Cup\nTells a Story";
+  const storyText1 =
+    custom.storyText1 ||
+    defaults.storyText1 ||
+    description ||
+    "Immerse yourself in our collection and discover the joy of creating your best work with Jumbo Stationary. Let us fuel your creativity. Every product we make is crafted with premium quality materials, and a commitment to excellence.";
+  const storyText2 =
+    custom.storyText2 ||
+    defaults.storyText2 ||
+    'When you put pen to paper, it gives you peace of mind. Let your ideas flow freely, with a trusted brand behind you, and a world of imagination ahead. Discover why "Jumbo" is a name you can trust, with quality in your hand.';
+  const testimonialQuote =
+    custom.testimonialQuote ||
+    defaults.testimonialQuote ||
+    '"Highly recommended stationary store in town. Best quality products, wide selection, and great service. I\'ve found everything I needed for my artwork!"';
 
   return {
     ...defaults,
@@ -238,16 +248,20 @@ export function mapFormDataToTemplateSchema(formData, templateId = "template1", 
     subdomain: rawSubdomain,
     // Template Customizations for Single-Page Template
     templateCustomization: custom,
-    heroBadge,
     heroHeadline,
-    heroDescription,
     heroBtnText,
+    highlight1Title,
+    highlight1Desc,
+    highlight2Title,
+    highlight2Desc,
     storyTitle,
-    storyText,
+    storyText1,
+    storyText2,
+    testimonialQuote,
+    // Aliases for safety
+    storyText: storyText1,
     bannerTitle: storyTitle,
-    bannerSubtitle: storyText,
-    catalogHeading,
-    catalogBadge,
+    bannerSubtitle: storyText1,
   };
 }
 

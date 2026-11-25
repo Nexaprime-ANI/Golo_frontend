@@ -15,12 +15,17 @@ import {
   Check,
   CreditCard,
   X,
+  Maximize2,
+  Minimize2,
+  Monitor,
+  Smartphone,
 } from "lucide-react";
 
 import MerchantNavbar from "../../MerchantNavbar";
 import MerchantFooter from "../../MerchantFooter";
 import BrowserFrame from "../../templates/components/BrowserFrame";
 import PreviewToggle from "../../templates/components/PreviewToggle";
+import TemplateWebsitePreview from "../../templates/components/TemplateWebsitePreview";
 import { getTemplatePreviewData } from "../../templates/components/templatesPreviewConfig";
 import { mapFormDataToTemplateSchema } from "../../templates/utils/templateDataMapper";
 import EditDetailsDrawer from "../components/EditDetailsDrawer";
@@ -41,6 +46,20 @@ function LiveWebsitePreviewContent() {
   const [showPaymentSuccess, setShowPaymentSuccess] = useState(false);
   const [draftSavedToast, setDraftSavedToast] = useState(false);
   const [isEditDrawerOpen, setIsEditDrawerOpen] = useState(false);
+  const [isFullScreen, setIsFullScreen] = useState(false);
+
+  // Close full screen on Escape key
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape" && isFullScreen) {
+        setIsFullScreen(false);
+      }
+    };
+    if (typeof window !== "undefined") {
+      window.addEventListener("keydown", handleKeyDown);
+      return () => window.removeEventListener("keydown", handleKeyDown);
+    }
+  }, [isFullScreen]);
 
   const handleSaveAndPreview = (updatedData) => {
     setFormData(updatedData);
@@ -158,6 +177,7 @@ function LiveWebsitePreviewContent() {
               <PreviewToggle
                 mode={deviceMode}
                 onChange={(m) => setDeviceMode(m)}
+                onFullScreen={() => setIsFullScreen(true)}
               />
 
               <div className="flex items-center gap-2 bg-[#fffbeb] border border-amber-200/90 text-amber-900 px-3.5 py-1.5 rounded-xl text-xs font-semibold shadow-2xs">
@@ -450,6 +470,80 @@ function LiveWebsitePreviewContent() {
         initialData={formData || {}}
         onSaveAndPreview={handleSaveAndPreview}
       />
+
+      {/* FULL-SIZE / FULL-SCREEN LIVE PREVIEW OVERLAY */}
+      {isFullScreen && (
+        <div className="fixed inset-0 z-[9999] bg-white overflow-y-auto selection:bg-[#0e623b] selection:text-white">
+          {/* Floating Control Bar */}
+          <aside
+            aria-label="Full-Size Preview Bar"
+            className="fixed top-4 right-4 sm:top-5 sm:right-6 z-[10000] flex items-center gap-2 sm:gap-3 bg-gray-950/90 backdrop-blur-md text-white px-3.5 py-2 rounded-2xl shadow-2xl border border-white/10"
+          >
+            <div className="flex items-center gap-2 pr-2.5 border-r border-white/20">
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+              <span className="text-xs font-bold tracking-tight">
+                {selectedTemplate?.title || "Live Website"}
+              </span>
+              <span className="text-[10px] text-gray-400 hidden md:inline">
+                · 100% Full-Size
+              </span>
+            </div>
+
+            {/* Mode Switcher inside Full Screen: Desktop or Mobile */}
+            <div className="flex items-center bg-white/10 rounded-xl p-0.5 text-xs font-medium">
+              <button
+                type="button"
+                onClick={() => setDeviceMode("desktop")}
+                className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
+                  deviceMode === "desktop"
+                    ? "bg-white text-gray-900 font-bold shadow-xs"
+                    : "text-gray-300 hover:text-white"
+                }`}
+              >
+                <Monitor size={13} />
+                <span className="hidden sm:inline">Desktop</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setDeviceMode("mobile")}
+                className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
+                  deviceMode === "mobile"
+                    ? "bg-white text-gray-900 font-bold shadow-xs"
+                    : "text-gray-300 hover:text-white"
+                }`}
+              >
+                <Smartphone size={13} />
+                <span className="hidden sm:inline">Mobile</span>
+              </button>
+            </div>
+
+            {/* Exit Full Screen Button */}
+            <button
+              type="button"
+              onClick={() => setIsFullScreen(false)}
+              className="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-3.5 py-1.5 rounded-xl transition-all shadow-md cursor-pointer ml-1"
+            >
+              <Minimize2 size={13} className="stroke-[2.5]" />
+              <span>Exit Full Screen</span>
+            </button>
+          </aside>
+
+          {/* Full Width Rendered Website Template */}
+          <main
+            className={`w-full min-h-screen bg-white ${
+              deviceMode === "mobile"
+                ? "max-w-[420px] mx-auto shadow-2xl my-6 rounded-3xl overflow-hidden border border-gray-200"
+                : ""
+            }`}
+          >
+            <TemplateWebsitePreview
+              template={selectedTemplate}
+              mode={deviceMode}
+              customData={mappedData}
+            />
+          </main>
+        </div>
+      )}
     </div>
   );
 }

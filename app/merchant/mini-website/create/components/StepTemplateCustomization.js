@@ -1,13 +1,13 @@
 "use client";
 
 import React from "react";
-import { Sparkles, Layout, Type, FileText, ShoppingBag } from "lucide-react";
+import { Sparkles } from "lucide-react";
 
 /**
  * StepTemplateCustomization Component
  * Dedicated Step 6 in the Business Form: "Template Content & Customization"
- * Allows merchants to customize slogans, headlines, story description,
- * and catalog labels that exist natively in the single-page template.
+ * Maps directly into the teammate's original single-page template (Jumbo Stationary)
+ * with complete fallbacks to the original template copy.
  */
 export default function StepTemplateCustomization({
   formData = {},
@@ -42,7 +42,7 @@ export default function StepTemplateCustomization({
             </span>
           </div>
           <p className="text-xs sm:text-sm text-gray-500 mt-1">
-            Personalize your website copy, slogans, story text, and catalog headings for{" "}
+            Personalize your store headline, highlights, story, and customer quote for{" "}
             <span className="font-semibold text-gray-800">{templateName}</span>.
           </p>
         </div>
@@ -55,105 +55,155 @@ export default function StepTemplateCustomization({
       <div className="bg-[#f0f9ff] rounded-2xl border border-sky-100 p-4 flex items-start gap-3 text-xs text-sky-950">
         <Sparkles size={18} className="text-sky-600 shrink-0 mt-0.5" />
         <p className="leading-relaxed">
-          The fields below correspond to the exact text sections that exist in your chosen template. Every field has been pre-filled with recommended defaults. If left empty, the template automatically falls back to its original design defaults.
+          The fields below correspond to the sections of your chosen template. Every field has been pre-filled with recommended defaults. If left empty, the template automatically falls back to its original design defaults.
         </p>
       </div>
 
       <div className="space-y-6">
-        {/* ================= SECTION 1: HERO / BANNER SECTION ================= */}
+        {/* ================= SECTION 1: HERO SECTION ================= */}
         <div className="bg-white rounded-2xl border border-gray-200/90 shadow-2xs p-5 sm:p-6 space-y-4">
           <div className="flex items-center gap-2.5 pb-2 border-b border-gray-100">
-            <div className="w-7 h-7 rounded-lg bg-orange-100 text-orange-700 flex items-center justify-center font-bold text-xs">
+            <div className="w-7 h-7 rounded-lg bg-amber-100 text-amber-800 flex items-center justify-center font-bold text-xs">
               1
             </div>
             <div>
               <h3 className="font-bold text-sm text-gray-900">
-                Hero / Banner Section
+                Hero Section
               </h3>
               <p className="text-[11px] text-gray-400">
-                The top-most section customers see when arriving at your website
+                Main storefront headline, key highlights, and primary call-to-action
               </p>
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {/* Hero Badge Tag */}
+            {/* Store Headline */}
             <div>
               <label className="block text-xs font-bold text-gray-700 mb-1.5">
-                Top Badge Tag
+                Hero Store Headline
               </label>
               <input
                 type="text"
-                value={custom.heroBadge !== undefined ? custom.heroBadge : "FEATURED STORE"}
-                onChange={(e) => handleFieldChange("heroBadge", e.target.value)}
-                placeholder="e.g. FEATURED STORE"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-xs sm:text-sm text-gray-900 placeholder:text-gray-400 bg-white focus:outline-none focus:border-emerald-600"
+                value={
+                  custom.heroHeadline !== undefined
+                    ? custom.heroHeadline
+                    : formData.businessName || "Jumbo Stationary"
+                }
+                onChange={(e) => handleFieldChange("heroHeadline", e.target.value)}
+                placeholder="e.g. Jumbo Stationary"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-xs sm:text-sm text-gray-900 placeholder:text-gray-400 bg-white focus:outline-none focus:border-emerald-600 font-medium"
               />
               <span className="text-[10px] text-gray-400 mt-1 block">
-                Highlighted badge tag above the main headline (Default: FEATURED STORE)
+                Large bold title displayed in the golden hero section
               </span>
             </div>
 
             {/* CTA Button Text */}
             <div>
               <label className="block text-xs font-bold text-gray-700 mb-1.5">
-                Hero Primary Button Text
+                Explore Button Label
               </label>
               <input
                 type="text"
-                value={custom.heroBtnText !== undefined ? custom.heroBtnText : "Learn About Our Products"}
+                value={
+                  custom.heroBtnText !== undefined
+                    ? custom.heroBtnText
+                    : "Explore All Our Products"
+                }
                 onChange={(e) => handleFieldChange("heroBtnText", e.target.value)}
-                placeholder="e.g. Learn About Our Products"
+                placeholder="e.g. Explore All Our Products"
                 className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-xs sm:text-sm text-gray-900 placeholder:text-gray-400 bg-white focus:outline-none focus:border-emerald-600"
               />
               <span className="text-[10px] text-gray-400 mt-1 block">
-                Button label that scrolls visitors directly to your catalog
+                Button label scrolling customers directly to your catalog
               </span>
             </div>
           </div>
 
-          {/* Business Slogan / Headline */}
-          <div>
-            <label className="block text-xs font-bold text-gray-700 mb-1.5">
-              Hero Slogan / Headline
+          {/* 2 Highlight Badges Grid */}
+          <div className="pt-2">
+            <label className="block text-xs font-bold text-gray-700 mb-2">
+              Key Store Highlights (2 Badges)
             </label>
-            <input
-              type="text"
-              value={
-                custom.heroHeadline !== undefined
-                  ? custom.heroHeadline
-                  : `${formData.businessName || "Mahalakshmi Chambers"} – ${formData.category || "Stationery & Gifts"}`
-              }
-              onChange={(e) => handleFieldChange("heroHeadline", e.target.value)}
-              placeholder="e.g. Mahalakshmi Chambers – Stationery & Gifts"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-xs sm:text-sm text-gray-900 placeholder:text-gray-400 bg-white focus:outline-none focus:border-emerald-600 font-medium"
-            />
-            <span className="text-[10px] text-gray-400 mt-1 block">
-              Main store headline in your brand's font
-            </span>
-          </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {/* Highlight 1 */}
+              <div className="p-3.5 bg-gray-50 rounded-xl border border-gray-200/80 space-y-2">
+                <span className="text-[10px] font-bold text-amber-700 uppercase tracking-wider">
+                  Highlight #1
+                </span>
+                <div>
+                  <input
+                    type="text"
+                    value={
+                      custom.highlight1Title !== undefined
+                        ? custom.highlight1Title
+                        : "10,000+ Customers"
+                    }
+                    onChange={(e) =>
+                      handleFieldChange("highlight1Title", e.target.value)
+                    }
+                    placeholder="e.g. 10,000+ Customers"
+                    className="w-full px-3 py-1.5 rounded-lg border border-gray-200 bg-white text-xs font-semibold text-gray-900 focus:outline-none focus:border-emerald-600"
+                  />
+                </div>
+                <div>
+                  <textarea
+                    rows={2}
+                    value={
+                      custom.highlight1Desc !== undefined
+                        ? custom.highlight1Desc
+                        : "Providing reliable products for your everyday needs."
+                    }
+                    onChange={(e) =>
+                      handleFieldChange("highlight1Desc", e.target.value)
+                    }
+                    placeholder="Short description"
+                    className="w-full px-3 py-1.5 rounded-lg border border-gray-200 bg-white text-xs text-gray-600 focus:outline-none focus:border-emerald-600 leading-snug"
+                  />
+                </div>
+              </div>
 
-          {/* Hero Short Description */}
-          <div>
-            <label className="block text-xs font-bold text-gray-700 mb-1.5">
-              Hero Subtitle / Short Description
-            </label>
-            <textarea
-              rows={2}
-              value={
-                custom.heroDescription !== undefined
-                  ? custom.heroDescription
-                  : formData.businessDescription ||
-                    "Stationery, art supplies and gifts for students, offices and artists. Trusted in Kolhapur since 2012."
-              }
-              onChange={(e) => handleFieldChange("heroDescription", e.target.value)}
-              placeholder="Short introductory description under your main hero headline"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-xs sm:text-sm text-gray-900 placeholder:text-gray-400 bg-white focus:outline-none focus:border-emerald-600 leading-relaxed"
-            />
+              {/* Highlight 2 */}
+              <div className="p-3.5 bg-gray-50 rounded-xl border border-gray-200/80 space-y-2">
+                <span className="text-[10px] font-bold text-amber-700 uppercase tracking-wider">
+                  Highlight #2
+                </span>
+                <div>
+                  <input
+                    type="text"
+                    value={
+                      custom.highlight2Title !== undefined
+                        ? custom.highlight2Title
+                        : "Best Quality"
+                    }
+                    onChange={(e) =>
+                      handleFieldChange("highlight2Title", e.target.value)
+                    }
+                    placeholder="e.g. Best Quality"
+                    className="w-full px-3 py-1.5 rounded-lg border border-gray-200 bg-white text-xs font-semibold text-gray-900 focus:outline-none focus:border-emerald-600"
+                  />
+                </div>
+                <div>
+                  <textarea
+                    rows={2}
+                    value={
+                      custom.highlight2Desc !== undefined
+                        ? custom.highlight2Desc
+                        : "Find all your stationary needs in one place with best quality."
+                    }
+                    onChange={(e) =>
+                      handleFieldChange("highlight2Desc", e.target.value)
+                    }
+                    placeholder="Short description"
+                    className="w-full px-3 py-1.5 rounded-lg border border-gray-200 bg-white text-xs text-gray-600 focus:outline-none focus:border-emerald-600 leading-snug"
+                  />
+                </div>
+              </div>
+            </div>
           </div>
         </div>
 
-        {/* ================= SECTION 2: STORY STRIP / ABOUT BANNER ================= */}
+        {/* ================= SECTION 2: OUR STORY SECTION ================= */}
         <div className="bg-white rounded-2xl border border-gray-200/90 shadow-2xs p-5 sm:p-6 space-y-4">
           <div className="flex items-center gap-2.5 pb-2 border-b border-gray-100">
             <div className="w-7 h-7 rounded-lg bg-teal-100 text-teal-800 flex items-center justify-center font-bold text-xs">
@@ -161,66 +211,71 @@ export default function StepTemplateCustomization({
             </div>
             <div>
               <h3 className="font-bold text-sm text-gray-900">
-                Story Strip / About Banner
+                Our Story Section
               </h3>
               <p className="text-[11px] text-gray-400">
-                The soft mint banner strip that introduces your brand story and establishes trust
+                The soft blue split section establishing your brand narrative and craft
               </p>
             </div>
           </div>
 
           <div>
             <label className="block text-xs font-bold text-gray-700 mb-1.5">
-              Story Banner Title / Motto
+              Story Headline
             </label>
             <input
               type="text"
               value={
                 custom.storyTitle !== undefined
                   ? custom.storyTitle
-                  : custom.bannerTitle !== undefined
-                  ? custom.bannerTitle
-                  : "Where Every Page Tells a Story"
+                  : "Where Every Cup Tells a Story"
               }
-              onChange={(e) => {
-                handleFieldChange("storyTitle", e.target.value);
-                handleFieldChange("bannerTitle", e.target.value);
-              }}
-              placeholder="e.g. Where Every Page Tells a Story"
+              onChange={(e) => handleFieldChange("storyTitle", e.target.value)}
+              placeholder="e.g. Where Every Cup Tells a Story"
               className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-xs sm:text-sm text-gray-900 placeholder:text-gray-400 bg-white focus:outline-none focus:border-emerald-600 font-medium"
             />
             <span className="text-[10px] text-gray-400 mt-1 block">
-              Motto or narrative title displayed in the banner strip (Default: Where Every Page Tells a Story)
+              Serif heading displayed on the soft blue story banner
             </span>
           </div>
 
           <div>
             <label className="block text-xs font-bold text-gray-700 mb-1.5">
-              Story Detailed Narrative / Mission Statement
+              Story Narrative (Paragraph 1)
             </label>
             <textarea
               rows={2}
               value={
-                custom.storyText !== undefined
-                  ? custom.storyText
-                  : custom.bannerSubtitle !== undefined
-                  ? custom.bannerSubtitle
-                  : "Since 2012 we have supplied students, artists and offices with trusted stationery."
+                custom.storyText1 !== undefined
+                  ? custom.storyText1
+                  : formData.businessDescription ||
+                    "Immerse yourself in our collection and discover the joy of creating your best work with Jumbo Stationary. Let us fuel your creativity. Every product we make is crafted with premium quality materials, and a commitment to excellence."
               }
-              onChange={(e) => {
-                handleFieldChange("storyText", e.target.value);
-                handleFieldChange("bannerSubtitle", e.target.value);
-              }}
-              placeholder="Tell your customers about your background, heritage or quality commitment"
+              onChange={(e) => handleFieldChange("storyText1", e.target.value)}
+              placeholder="Tell your customers about your background, collection, and quality commitment"
               className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-xs sm:text-sm text-gray-900 placeholder:text-gray-400 bg-white focus:outline-none focus:border-emerald-600 leading-relaxed"
             />
-            <span className="text-[10px] text-gray-400 mt-1 block">
-              Detailed narrative or trust statement displayed alongside the story banner title
-            </span>
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold text-gray-700 mb-1.5">
+              Brand Philosophy (Paragraph 2)
+            </label>
+            <textarea
+              rows={2}
+              value={
+                custom.storyText2 !== undefined
+                  ? custom.storyText2
+                  : 'When you put pen to paper, it gives you peace of mind. Let your ideas flow freely, with a trusted brand behind you, and a world of imagination ahead. Discover why "Jumbo" is a name you can trust, with quality in your hand.'
+              }
+              onChange={(e) => handleFieldChange("storyText2", e.target.value)}
+              placeholder="A second sentence or quote about why customers can trust your brand"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-xs sm:text-sm text-gray-900 placeholder:text-gray-400 bg-white focus:outline-none focus:border-emerald-600 leading-relaxed"
+            />
           </div>
         </div>
 
-        {/* ================= SECTION 3: CATALOG SECTION LABELS ================= */}
+        {/* ================= SECTION 3: TESTIMONIAL QUOTE ================= */}
         <div className="bg-white rounded-2xl border border-gray-200/90 shadow-2xs p-5 sm:p-6 space-y-4">
           <div className="flex items-center gap-2.5 pb-2 border-b border-gray-100">
             <div className="w-7 h-7 rounded-lg bg-sky-100 text-sky-800 flex items-center justify-center font-bold text-xs">
@@ -228,46 +283,34 @@ export default function StepTemplateCustomization({
             </div>
             <div>
               <h3 className="font-bold text-sm text-gray-900">
-                Catalog Section Headings
+                Customer Testimonial Section
               </h3>
               <p className="text-[11px] text-gray-400">
-                Labels appearing directly above your products grid
+                Featured customer review displayed with circular avatar
               </p>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-bold text-gray-700 mb-1.5">
-                Catalog Heading
-              </label>
-              <input
-                type="text"
-                value={custom.catalogHeading !== undefined ? custom.catalogHeading : "FEATURED CATALOG ITEMS"}
-                onChange={(e) => handleFieldChange("catalogHeading", e.target.value)}
-                placeholder="e.g. FEATURED CATALOG ITEMS or OUR POPULAR PRODUCTS"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-xs sm:text-sm text-gray-900 placeholder:text-gray-400 bg-white focus:outline-none focus:border-emerald-600 font-medium"
-              />
-              <span className="text-[10px] text-gray-400 mt-1 block">
-                Header label for the product catalog section (Default: FEATURED CATALOG ITEMS)
-              </span>
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold text-gray-700 mb-1.5">
-                Right-Hand Status / Tag
-              </label>
-              <input
-                type="text"
-                value={custom.catalogBadge !== undefined ? custom.catalogBadge : "Online ordering enabled"}
-                onChange={(e) => handleFieldChange("catalogBadge", e.target.value)}
-                placeholder="e.g. Online ordering enabled or Direct store pickup"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-xs sm:text-sm text-gray-900 placeholder:text-gray-400 bg-white focus:outline-none focus:border-emerald-600 font-medium"
-              />
-              <span className="text-[10px] text-gray-400 mt-1 block">
-                Status note tag opposite the catalog heading (Default: Online ordering enabled)
-              </span>
-            </div>
+          <div>
+            <label className="block text-xs font-bold text-gray-700 mb-1.5">
+              Featured Customer Quote
+            </label>
+            <textarea
+              rows={2}
+              value={
+                custom.testimonialQuote !== undefined
+                  ? custom.testimonialQuote
+                  : '"Highly recommended stationary store in town. Best quality products, wide selection, and great service. I\'ve found everything I needed for my artwork!"'
+              }
+              onChange={(e) =>
+                handleFieldChange("testimonialQuote", e.target.value)
+              }
+              placeholder='e.g. "Highly recommended store in town. Best quality products and great service!"'
+              className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-xs sm:text-sm text-gray-900 placeholder:text-gray-400 bg-white focus:outline-none focus:border-emerald-600 leading-relaxed italic"
+            />
+            <span className="text-[10px] text-gray-400 mt-1 block">
+              Customer endorsement quote displayed in italics on the testimonial banner
+            </span>
           </div>
         </div>
       </div>

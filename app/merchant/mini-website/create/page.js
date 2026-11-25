@@ -131,16 +131,19 @@ function CreateWebsiteForm() {
 
     // Step 6: Template Customization
     templateCustomization: {
-      heroBadge: "FEATURED STORE",
-      heroHeadline: "Mahalakshmi Chambers – Stationery & Gifts",
-      heroDescription:
-        "Stationery, art supplies and gifts for students, offices and artists. Trusted in Kolhapur since 2012.",
-      heroBtnText: "Learn About Our Products",
-      storyTitle: "Where Every Page Tells a Story",
-      storyText:
-        "Since 2012 we have supplied students, artists and offices with trusted stationery.",
-      catalogHeading: "FEATURED CATALOG ITEMS",
-      catalogBadge: "Online ordering enabled",
+      heroHeadline: "Jumbo Stationary",
+      heroBtnText: "Explore All Our Products",
+      highlight1Title: "10,000+ Customers",
+      highlight1Desc: "Providing reliable products for your everyday needs.",
+      highlight2Title: "Best Quality",
+      highlight2Desc: "Find all your stationary needs in one place with best quality.",
+      storyTitle: "Where Every Cup Tells a Story",
+      storyText1:
+        "Immerse yourself in our collection and discover the joy of creating your best work with Jumbo Stationary. Let us fuel your creativity. Every product we make is crafted with premium quality materials, and a commitment to excellence.",
+      storyText2:
+        'When you put pen to paper, it gives you peace of mind. Let your ideas flow freely, with a trusted brand behind you, and a world of imagination ahead. Discover why "Jumbo" is a name you can trust, with quality in your hand.',
+      testimonialQuote:
+        '"Highly recommended stationary store in town. Best quality products, wide selection, and great service. I\'ve found everything I needed for my artwork!"',
     },
 
     // Step 7: Website / Domain
