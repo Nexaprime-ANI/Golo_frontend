@@ -395,14 +395,16 @@ function CreateWebsiteForm() {
 
           {/* Form Layout: Sidebar (Left) + Form Area (Right) */}
           <div className="flex flex-col lg:flex-row items-start gap-6 lg:gap-8 pt-2">
-            {/* Left Sidebar */}
-            <FormSidebar
-              currentStep={currentStep}
-              completedSteps={completedSteps}
-              onStepClick={handleStepClick}
-              selectedTemplate={selectedTemplate}
-              onChangeTemplate={() => router.push("/merchant/templates")}
-            />
+            {/* Left Sticky Sidebar Container */}
+            <div className="w-full lg:w-auto lg:sticky lg:top-20 lg:self-start lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto">
+              <FormSidebar
+                currentStep={currentStep}
+                completedSteps={completedSteps}
+                onStepClick={handleStepClick}
+                selectedTemplate={selectedTemplate}
+                onChangeTemplate={() => router.push("/merchant/templates")}
+              />
+            </div>
 
             {/* Right Form Card */}
             <div className="w-full flex-1 min-w-0 bg-white rounded-2xl border border-gray-200/90 shadow-2xs p-5 sm:p-7 md:p-8">
