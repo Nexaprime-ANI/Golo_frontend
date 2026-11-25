@@ -86,6 +86,8 @@ const TEMPLATE1_DEFAULTS = {
     "https://images.unsplash.com/photo-1524995997946-a1c2e315a42f?auto=format&fit=crop&w=1000&q=80",
   testimonialQuote:
     "\"Highly recommended stationary store in town. Best quality products, wide selection, and great service. I've found everything I needed for my artwork!\"",
+  testimonialAvatarUrl:
+    "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?auto=format&fit=crop&w=200&q=80",
   heroHeadline: "Jumbo\nStationary",
   heroBtnText: "Explore All Our Products",
   highlight1Title: "10,000+ Customers",
@@ -409,7 +411,11 @@ export default function Template1View({ previewMode = "desktop", customData = nu
         <div className="md:w-1/2 p-12 md:p-24 flex flex-col justify-center items-center text-center">
           <div className="w-24 h-24 rounded-full overflow-hidden mb-8 border-4 border-white shadow-lg">
             <img
-              src="https://images.unsplash.com/photo-1438761681033-6461ffad8d80?auto=format&fit=crop&w=200&q=80"
+              src={
+                data.testimonialAvatarUrl ||
+                data.testimonialImageUrl ||
+                "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?auto=format&fit=crop&w=200&q=80"
+              }
               alt="Customer"
               className="w-full h-full object-cover"
             />

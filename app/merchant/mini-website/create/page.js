@@ -138,12 +138,14 @@ function CreateWebsiteForm() {
       highlight2Title: "Best Quality",
       highlight2Desc: "Find all your stationary needs in one place with best quality.",
       storyTitle: "Where Every Cup Tells a Story",
+      storyImageUrl: null,
       storyText1:
         "Immerse yourself in our collection and discover the joy of creating your best work with Jumbo Stationary. Let us fuel your creativity. Every product we make is crafted with premium quality materials, and a commitment to excellence.",
       storyText2:
         'When you put pen to paper, it gives you peace of mind. Let your ideas flow freely, with a trusted brand behind you, and a world of imagination ahead. Discover why "Jumbo" is a name you can trust, with quality in your hand.',
       testimonialQuote:
         '"Highly recommended stationary store in town. Best quality products, wide selection, and great service. I\'ve found everything I needed for my artwork!"',
+      testimonialImageUrl: null,
     },
 
     // Step 7: Website / Domain
@@ -162,7 +164,14 @@ function CreateWebsiteForm() {
         const savedDraft = localStorage.getItem(STORAGE_KEY);
         if (savedDraft) {
           const parsed = JSON.parse(savedDraft);
-          setFormData((prev) => ({ ...prev, ...parsed }));
+          setFormData((prev) => ({
+            ...prev,
+            ...parsed,
+            templateCustomization: {
+              ...prev.templateCustomization,
+              ...(parsed.templateCustomization || {}),
+            },
+          }));
         }
 
         const storedTemplate = localStorage.getItem("selected_template");

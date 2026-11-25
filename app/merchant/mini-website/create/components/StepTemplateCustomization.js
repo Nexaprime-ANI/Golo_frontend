@@ -1,7 +1,7 @@
 "use client";
 
-import React from "react";
-import { Sparkles } from "lucide-react";
+import React, { useRef } from "react";
+import { Sparkles, UploadCloud, X } from "lucide-react";
 
 /**
  * StepTemplateCustomization Component
@@ -16,6 +16,8 @@ export default function StepTemplateCustomization({
   errors = {},
 }) {
   const custom = formData.templateCustomization || {};
+  const storyImageInputRef = useRef(null);
+  const testimonialImageInputRef = useRef(null);
 
   const handleFieldChange = (field, value) => {
     onChange({
@@ -24,6 +26,58 @@ export default function StepTemplateCustomization({
         [field]: value,
       },
     });
+  };
+
+  const handleStoryImageUpload = (e) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const blobUrl = URL.createObjectURL(file);
+      handleFieldChange("storyImageUrl", blobUrl);
+
+      // Read as Data URL so the custom image persists in localStorage drafts across reloads
+      const reader = new FileReader();
+      reader.onload = (uploadEvt) => {
+        const dataUrl = uploadEvt.target?.result;
+        if (dataUrl && typeof dataUrl === "string") {
+          handleFieldChange("storyImageUrl", dataUrl);
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleRemoveStoryImage = (e) => {
+    e?.stopPropagation?.();
+    if (storyImageInputRef.current) {
+      storyImageInputRef.current.value = "";
+    }
+    handleFieldChange("storyImageUrl", null);
+  };
+
+  const handleTestimonialImageUpload = (e) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const blobUrl = URL.createObjectURL(file);
+      handleFieldChange("testimonialImageUrl", blobUrl);
+
+      // Read as Data URL so the custom image persists in localStorage drafts across reloads
+      const reader = new FileReader();
+      reader.onload = (uploadEvt) => {
+        const dataUrl = uploadEvt.target?.result;
+        if (dataUrl && typeof dataUrl === "string") {
+          handleFieldChange("testimonialImageUrl", dataUrl);
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleRemoveTestimonialImage = (e) => {
+    e?.stopPropagation?.();
+    if (testimonialImageInputRef.current) {
+      testimonialImageInputRef.current.value = "";
+    }
+    handleFieldChange("testimonialImageUrl", null);
   };
 
   const templateName = selectedTemplate?.title || "Stationery & Gifts (Single Page)";
@@ -239,6 +293,117 @@ export default function StepTemplateCustomization({
             </span>
           </div>
 
+          {/* Story Image Upload Field */}
+          <div>
+            <div className="flex items-center justify-between mb-1.5">
+              <label className="block text-xs font-bold text-gray-700">
+                Story Image
+              </label>
+              {custom.storyImageUrl && (
+                <button
+                  type="button"
+                  onClick={handleRemoveStoryImage}
+                  className="text-[11px] font-semibold text-rose-600 hover:text-rose-700 hover:underline cursor-pointer"
+                >
+                  Remove Image
+                </button>
+              )}
+            </div>
+
+            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+              {/* Image Preview Box */}
+              <div className="relative">
+                <div
+                  onClick={() => storyImageInputRef.current?.click()}
+                  className="w-32 h-24 sm:w-40 sm:h-28 rounded-2xl border border-teal-200 bg-teal-50/50 flex items-center justify-center overflow-hidden cursor-pointer hover:opacity-90 transition-all shadow-2xs group relative"
+                >
+                  {custom.storyImageUrl ? (
+                    <img
+                      src={custom.storyImageUrl}
+                      alt="Story Preview"
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <div className="flex flex-col items-center justify-center p-2 text-center">
+                      <UploadCloud
+                        size={22}
+                        className="text-teal-600 mb-1 group-hover:scale-110 transition-transform"
+                      />
+                      <span className="text-[11px] font-bold text-teal-800">
+                        Upload Story Image
+                      </span>
+                      <span className="text-[9px] text-teal-600/80">
+                        PNG, JPG, WEBP
+                      </span>
+                    </div>
+                  )}
+
+                  {/* Hover overlay hint */}
+                  {custom.storyImageUrl && (
+                    <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white text-[10px] font-bold">
+                      Change Photo
+                    </div>
+                  )}
+                </div>
+
+                {/* Remove button badge */}
+                {custom.storyImageUrl && (
+                  <button
+                    type="button"
+                    onClick={handleRemoveStoryImage}
+                    title="Remove custom story image"
+                    className="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-white border border-gray-200 text-gray-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center shadow-xs cursor-pointer transition-colors"
+                  >
+                    <X size={13} className="stroke-[2.5]" />
+                  </button>
+                )}
+              </div>
+
+              {/* Helper text & file trigger buttons */}
+              <div className="space-y-1">
+                <p className="text-xs text-gray-700 font-semibold">
+                  {custom.storyImageUrl
+                    ? "Custom story image uploaded"
+                    : "Default template story image active"}
+                </p>
+                <p className="text-[11px] text-gray-500">
+                  Recommended portrait or landscape photo (at least 800 × 600 px).
+                </p>
+                <p className="text-[10px] text-gray-400">
+                  Displayed alongside your story narrative in the Our Story section.
+                </p>
+                <div className="pt-1 flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => storyImageInputRef.current?.click()}
+                    className="text-xs font-bold text-emerald-700 hover:text-emerald-800 hover:underline cursor-pointer"
+                  >
+                    {custom.storyImageUrl ? "Change Story Image" : "Upload Story Image"}
+                  </button>
+                  {custom.storyImageUrl && (
+                    <>
+                      <span className="text-gray-300 text-xs">·</span>
+                      <button
+                        type="button"
+                        onClick={handleRemoveStoryImage}
+                        className="text-xs font-medium text-gray-500 hover:text-rose-600 cursor-pointer"
+                      >
+                        Reset to default
+                      </button>
+                    </>
+                  )}
+                </div>
+                <input
+                  ref={storyImageInputRef}
+                  type="file"
+                  accept="image/*"
+                  onChange={handleStoryImageUpload}
+                  className="hidden"
+                />
+              </div>
+            </div>
+          </div>
+
           <div>
             <label className="block text-xs font-bold text-gray-700 mb-1.5">
               Story Narrative (Paragraph 1)
@@ -288,6 +453,119 @@ export default function StepTemplateCustomization({
               <p className="text-[11px] text-gray-400">
                 Featured customer review displayed with circular avatar
               </p>
+            </div>
+          </div>
+
+          {/* Customer Avatar / Photo Upload Field */}
+          <div>
+            <div className="flex items-center justify-between mb-1.5">
+              <label className="block text-xs font-bold text-gray-700">
+                Customer Photo (Avatar)
+              </label>
+              {custom.testimonialImageUrl && (
+                <button
+                  type="button"
+                  onClick={handleRemoveTestimonialImage}
+                  className="text-[11px] font-semibold text-rose-600 hover:text-rose-700 hover:underline cursor-pointer"
+                >
+                  Remove Photo
+                </button>
+              )}
+            </div>
+
+            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+              {/* Circular Avatar Preview Box */}
+              <div className="relative">
+                <div
+                  onClick={() => testimonialImageInputRef.current?.click()}
+                  className="w-24 h-24 rounded-full border-2 border-sky-200 bg-sky-50/60 flex items-center justify-center overflow-hidden cursor-pointer hover:opacity-90 transition-all shadow-2xs group relative"
+                >
+                  {custom.testimonialImageUrl ? (
+                    <img
+                      src={custom.testimonialImageUrl}
+                      alt="Customer Avatar Preview"
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <div className="flex flex-col items-center justify-center p-2 text-center">
+                      <UploadCloud
+                        size={20}
+                        className="text-sky-600 mb-1 group-hover:scale-110 transition-transform"
+                      />
+                      <span className="text-[10px] font-bold text-sky-800">
+                        Upload
+                      </span>
+                      <span className="text-[8px] text-sky-600/80">
+                        Avatar
+                      </span>
+                    </div>
+                  )}
+
+                  {/* Hover overlay hint */}
+                  {custom.testimonialImageUrl && (
+                    <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white text-[9px] font-bold text-center px-1">
+                      Change Photo
+                    </div>
+                  )}
+                </div>
+
+                {/* Remove button badge */}
+                {custom.testimonialImageUrl && (
+                  <button
+                    type="button"
+                    onClick={handleRemoveTestimonialImage}
+                    title="Remove custom customer photo"
+                    className="absolute -top-1.5 -right-1.5 w-6 h-6 rounded-full bg-white border border-gray-200 text-gray-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center shadow-xs cursor-pointer transition-colors"
+                  >
+                    <X size={13} className="stroke-[2.5]" />
+                  </button>
+                )}
+              </div>
+
+              {/* Helper text & file trigger buttons */}
+              <div className="space-y-1">
+                <p className="text-xs text-gray-700 font-semibold">
+                  {custom.testimonialImageUrl
+                    ? "Custom customer photo uploaded"
+                    : "Default customer avatar active"}
+                </p>
+                <p className="text-[11px] text-gray-500">
+                  Square photo, recommended at least 200 × 200 px.
+                </p>
+                <p className="text-[10px] text-gray-400">
+                  Displayed inside the circular avatar above the customer quote.
+                </p>
+                <div className="pt-1 flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => testimonialImageInputRef.current?.click()}
+                    className="text-xs font-bold text-emerald-700 hover:text-emerald-800 hover:underline cursor-pointer"
+                  >
+                    {custom.testimonialImageUrl
+                      ? "Change Customer Photo"
+                      : "Upload Customer Photo"}
+                  </button>
+                  {custom.testimonialImageUrl && (
+                    <>
+                      <span className="text-gray-300 text-xs">·</span>
+                      <button
+                        type="button"
+                        onClick={handleRemoveTestimonialImage}
+                        className="text-xs font-medium text-gray-500 hover:text-rose-600 cursor-pointer"
+                      >
+                        Reset to default
+                      </button>
+                    </>
+                  )}
+                </div>
+                <input
+                  ref={testimonialImageInputRef}
+                  type="file"
+                  accept="image/*"
+                  onChange={handleTestimonialImageUpload}
+                  className="hidden"
+                />
+              </div>
             </div>
           </div>
 

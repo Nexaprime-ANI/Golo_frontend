@@ -209,6 +209,15 @@ export function mapFormDataToTemplateSchema(formData, templateId = "template1", 
     custom.storyTitle ||
     defaults.storyTitle ||
     "Where Every Cup\nTells a Story";
+  const storyImageUrl =
+    custom.storyImageUrl ||
+    custom.storyImg ||
+    formData.storyImageUrl ||
+    null;
+  const storyImg =
+    storyImageUrl ||
+    defaults.storyImg ||
+    "https://images.unsplash.com/photo-1524995997946-a1c2e315a42f?auto=format&fit=crop&w=1000&q=80";
   const storyText1 =
     custom.storyText1 ||
     defaults.storyText1 ||
@@ -222,6 +231,16 @@ export function mapFormDataToTemplateSchema(formData, templateId = "template1", 
     custom.testimonialQuote ||
     defaults.testimonialQuote ||
     '"Highly recommended stationary store in town. Best quality products, wide selection, and great service. I\'ve found everything I needed for my artwork!"';
+  const testimonialImageUrl =
+    custom.testimonialImageUrl ||
+    custom.testimonialAvatarUrl ||
+    formData.testimonialImageUrl ||
+    null;
+  const testimonialAvatarUrl =
+    testimonialImageUrl ||
+    defaults.testimonialAvatarUrl ||
+    defaults.testimonialImageUrl ||
+    "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?auto=format&fit=crop&w=200&q=80";
 
   return {
     ...defaults,
@@ -255,9 +274,15 @@ export function mapFormDataToTemplateSchema(formData, templateId = "template1", 
     highlight2Title,
     highlight2Desc,
     storyTitle,
+    storyImageUrl,
+    storyImg,
+    storyImage: storyImg,
     storyText1,
     storyText2,
     testimonialQuote,
+    testimonialImageUrl,
+    testimonialAvatarUrl,
+    testimonialAuthorImg: testimonialAvatarUrl,
     // Aliases for safety
     storyText: storyText1,
     bannerTitle: storyTitle,
