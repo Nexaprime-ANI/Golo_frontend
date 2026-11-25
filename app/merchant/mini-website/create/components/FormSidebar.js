@@ -85,19 +85,15 @@ export default function FormSidebar({
         <nav aria-label="Form Progress" className="space-y-3.5">
           {FORM_STEPS.map((stepItem) => {
             const stepNum = stepItem.step;
-            const isCompleted = completedSteps.includes(stepNum) && stepNum < currentStep;
+            const isCompleted = completedSteps.includes(stepNum) && stepNum !== currentStep;
             const isActive = stepNum === currentStep;
-            const isClickable = isCompleted || stepNum <= currentStep;
 
             return (
               <button
                 key={stepNum}
                 type="button"
-                onClick={() => isClickable && onStepClick && onStepClick(stepNum)}
-                disabled={!isClickable}
-                className={`w-full text-left flex items-start gap-3.5 p-1 rounded-xl transition-all duration-200 ${
-                  isClickable ? "cursor-pointer group" : "cursor-not-allowed opacity-80"
-                }`}
+                onClick={() => onStepClick && onStepClick(stepNum)}
+                className="w-full text-left flex items-start gap-3.5 p-1 rounded-xl transition-all duration-200 cursor-pointer group hover:bg-gray-50/80"
               >
                 {/* Step Circle Badge */}
                 <div
@@ -106,7 +102,7 @@ export default function FormSidebar({
                       ? "bg-[#15803d] text-white shadow-xs scale-105"
                       : isCompleted
                       ? "bg-emerald-50 text-[#15803d] border border-emerald-300 group-hover:bg-emerald-100"
-                      : "bg-gray-100 text-gray-400 border border-gray-200"
+                      : "bg-gray-100 text-gray-400 border border-gray-200 group-hover:border-gray-300 group-hover:text-gray-600"
                   }`}
                 >
                   {isCompleted ? (
@@ -124,7 +120,7 @@ export default function FormSidebar({
                         ? "text-[#15803d]"
                         : isCompleted
                         ? "text-gray-900 group-hover:text-emerald-700"
-                        : "text-gray-600"
+                        : "text-gray-600 group-hover:text-gray-900"
                     }`}
                   >
                     {stepItem.title}

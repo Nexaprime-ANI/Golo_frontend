@@ -246,7 +246,37 @@ function CreateWebsiteForm() {
     }
   };
 
-  // Validation rules per step
+  // Pure validator to check if a step is complete without mutating errors state
+  const checkStepValidity = (stepNumber, data = formData) => {
+    if (stepNumber === 1) {
+      if (!data.businessName?.trim()) return false;
+      if (!data.category?.trim()) return false;
+      if (!data.businessDescription?.trim() || data.businessDescription.trim().length < 10) return false;
+      if (!data.contactNumber?.trim()) return false;
+      if (!data.whatsappNumber?.trim()) return false;
+      if (!data.email?.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email.trim())) return false;
+      if (!data.workingHours?.trim()) return false;
+      if (!data.address?.trim()) return false;
+      if (!data.location?.trim()) return false;
+      return true;
+    }
+    if (stepNumber === 2) {
+      if (data.logoCleared && !data.logoUrl) return false;
+      if ((data.businessImages || []).length < 3) return false;
+      return true;
+    }
+    if (stepNumber === 4) {
+      if (!data.products || data.products.length === 0) return false;
+      return true;
+    }
+    if (stepNumber === 7) {
+      if (!data.subdomain?.trim()) return false;
+      return true;
+    }
+    return true; // Steps 3, 5, 6 are optional or pre-filled with defaults
+  };
+
+  // Validation rules per step with error state mutation
   const validateStep = (stepNumber) => {
     const errs = {};
 
@@ -318,20 +348,40 @@ function CreateWebsiteForm() {
 
   // Navigation handlers
   const handleNext = () => {
-    const isValid = validateStep(currentStep);
-    if (!isValid) return;
-
-    // Mark current step as completed
-    if (!completedSteps.includes(currentStep)) {
-      setCompletedSteps((prev) => [...prev, currentStep]);
-    }
-
     if (currentStep < FORM_STEPS.length) {
+      const isValid = validateStep(currentStep);
+      if (!isValid) return;
+
+      // Mark current step as completed
+      if (!completedSteps.includes(currentStep)) {
+        setCompletedSteps((prev) => [...prev, currentStep]);
+      }
+
       const nextStep = currentStep + 1;
       setCurrentStep(nextStep);
+      setErrors({});
       window.scrollTo({ top: 0, behavior: "smooth" });
     } else {
-      // Step 7 completed -> Save all data and transition to Live Website Preview matching reference UI
+      // Final submission on Step 7 ("Preview Website")
+      // Validate all required steps: 1 (Business Info), 2 (Branding), 4 (Products), 7 (Domain)
+      const requiredSteps = [1, 2, 4, 7];
+      for (const stepNum of requiredSteps) {
+        const isValid = validateStep(stepNum);
+        if (!isValid) {
+          // Jump to the first step with validation errors
+          setCurrentStep(stepNum);
+          window.scrollTo({ top: 0, behavior: "smooth" });
+          return;
+        }
+      }
+
+      // Mark all required steps as completed
+      setCompletedSteps((prev) => {
+        const updated = new Set([...prev, 1, 2, 4, 7]);
+        return Array.from(updated);
+      });
+
+      // Save all data and transition to Live Website Preview matching reference UI
       if (typeof window !== "undefined") {
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(formData));
@@ -349,6 +399,7 @@ function CreateWebsiteForm() {
   const handleBack = () => {
     if (currentStep > 1) {
       setCurrentStep((prev) => prev - 1);
+      setErrors({});
       window.scrollTo({ top: 0, behavior: "smooth" });
     } else {
       // Back to templates
@@ -356,10 +407,23 @@ function CreateWebsiteForm() {
     }
   };
 
+  // Free step toggling: allow merchants to jump to any step (1 to 7) at any time
   const handleStepClick = (stepNumber) => {
-    // Only allow jumping if step is completed or <= currentStep
-    if (completedSteps.includes(stepNumber) || stepNumber <= currentStep) {
+    if (stepNumber >= 1 && stepNumber <= FORM_STEPS.length) {
+      // If current step is valid, mark it completed in progress tracker
+      if (checkStepValidity(currentStep, formData)) {
+        setCompletedSteps((prev) => (prev.includes(currentStep) ? prev : [...prev, currentStep]));
+      }
+
+      // Ensure form state is persisted
+      if (typeof window !== "undefined") {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(formData));
+        } catch (e) {}
+      }
+
       setCurrentStep(stepNumber);
+      setErrors({});
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
   };
