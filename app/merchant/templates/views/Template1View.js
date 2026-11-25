@@ -106,8 +106,20 @@ const TEMPLATE1_DEFAULTS = {
 };
 
 function scrollTo(id) {
-  if (typeof document === "undefined") return;
-  const el = document.getElementById(id);
+  if (typeof window === "undefined") return;
+  let el = (typeof document !== "undefined" && document.getElementById(id)) || null;
+  if (!el && typeof document !== "undefined") {
+    const iframes = document.querySelectorAll("iframe");
+    for (const iframe of iframes) {
+      try {
+        const found = iframe.contentDocument?.getElementById(id);
+        if (found) {
+          el = found;
+          break;
+        }
+      } catch (e) {}
+    }
+  }
   if (el) {
     el.scrollIntoView({ behavior: "smooth", block: "start" });
   }

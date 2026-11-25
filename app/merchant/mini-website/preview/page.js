@@ -473,7 +473,13 @@ function LiveWebsitePreviewContent() {
 
       {/* FULL-SIZE / FULL-SCREEN LIVE PREVIEW OVERLAY */}
       {isFullScreen && (
-        <div className="fixed inset-0 z-[9999] bg-white overflow-y-auto selection:bg-[#0e623b] selection:text-white">
+        <div
+          className={`fixed inset-0 z-[9999] overflow-y-auto selection:bg-[#0e623b] selection:text-white ${
+            deviceMode === "mobile"
+              ? "bg-slate-200/90 py-10 flex justify-center items-center"
+              : "bg-white"
+          }`}
+        >
           {/* Floating Control Bar */}
           <aside
             aria-label="Full-Size Preview Bar"
@@ -530,10 +536,10 @@ function LiveWebsitePreviewContent() {
 
           {/* Full Width Rendered Website Template */}
           <main
-            className={`w-full min-h-screen bg-white ${
+            className={`w-full bg-white transition-all duration-300 ${
               deviceMode === "mobile"
-                ? "max-w-[420px] mx-auto shadow-2xl my-6 rounded-3xl overflow-hidden border border-gray-200"
-                : ""
+                ? "w-[390px] max-w-[390px] h-[844px] max-h-[calc(100vh-5rem)] rounded-[40px] shadow-2xl border-4 border-gray-900 overflow-hidden flex flex-col"
+                : "min-h-screen"
             }`}
           >
             <TemplateWebsitePreview

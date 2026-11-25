@@ -55,9 +55,9 @@ export default function BrowserFrame({
           </div>
 
           {/* Screen Content Viewport */}
-          <div className="w-full bg-white rounded-[32px] overflow-hidden border border-gray-100 max-h-[660px] overflow-y-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div className="w-full bg-white rounded-[32px] overflow-hidden border border-gray-100 h-[640px] flex flex-col">
             {/* Mobile Address Bar */}
-            <div className="bg-[#f8fafc] border-b border-gray-100 px-3 py-2 flex items-center justify-between text-[10px] text-gray-500 font-medium">
+            <div className="shrink-0 bg-[#f8fafc] border-b border-gray-100 px-3 py-2 flex items-center justify-between text-[10px] text-gray-500 font-medium">
               <div className="flex items-center gap-1.5 truncate">
                 <Lock size={10} className="text-gray-400 shrink-0" />
                 <span className="truncate max-w-[200px]">{displayUrl}</span>
@@ -65,20 +65,22 @@ export default function BrowserFrame({
               <button
                 type="button"
                 onClick={handleRefresh}
-                className="text-gray-400 hover:text-gray-600 transition-colors p-0.5"
+                className="text-gray-400 hover:text-gray-600 transition-colors p-0.5 cursor-pointer"
                 title="Refresh"
               >
                 <RotateCw size={10} className={isRefreshing ? "animate-spin" : ""} />
               </button>
             </div>
 
-            <TemplateWebsitePreview
-              template={template}
-              mode="mobile"
-              customData={customData}
-              subPage={subPage}
-              onNavigate={setSubPage}
-            />
+            <div className="flex-1 min-h-0 w-full overflow-hidden">
+              <TemplateWebsitePreview
+                template={template}
+                mode="mobile"
+                customData={customData}
+                subPage={subPage}
+                onNavigate={setSubPage}
+              />
+            </div>
           </div>
 
           {/* Bottom Home Indicator Bar */}
