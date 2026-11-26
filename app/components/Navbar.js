@@ -329,6 +329,23 @@ function NavbarContent({
 
   useEffect(() => {
     if (urlLocation) return;
+    try {
+      const stored = localStorage.getItem(CURRENT_LOCATION_STORAGE_KEY);
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        const oneHour = 60 * 60 * 1000;
+        if (
+          parsed &&
+          parsed.label &&
+          parsed.label !== "Current Location" &&
+          parsed.updatedAt &&
+          Date.now() - parsed.updatedAt < oneHour
+        ) {
+          return; // Use valid cached location, avoid background network/GPS lag on initial load
+        }
+      }
+    } catch (e) {}
+
     const cleanup = detectLiveLocation(false);
     return cleanup;
   }, [urlLocation, detectLiveLocation]);

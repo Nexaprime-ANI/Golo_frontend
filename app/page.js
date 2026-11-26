@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { Suspense, useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ChevronLeft, ChevronRight, MapPin, Clock, Store, Tag } from "lucide-react";
 import { useAuth } from "./context/AuthContext";
@@ -243,6 +243,24 @@ function HomeContent() {
   const lat = searchParams.get("lat") || "";
   const lng = searchParams.get("lng") || "";
 
+  const [storedLocation, setStoredLocation] = useState("");
+
+  useEffect(() => {
+    try {
+      const stored = localStorage.getItem("golo_current_location");
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        if (parsed?.city) {
+          setStoredLocation(parsed.city);
+        } else if (parsed?.label && parsed.label !== "Current Location") {
+          setStoredLocation(parsed.label.split(",")[0].trim());
+        }
+      }
+    } catch (e) {}
+  }, []);
+
+  const activeLocation = selectedLocation || storedLocation || "";
+
   useEffect(() => {
     if (!loading && user) {
       const accountType = user?.accountType || getUserAccountType();
@@ -255,7 +273,7 @@ function HomeContent() {
   // SWR Cached Query for instant navigation and smooth revalidation
   const cacheKey = [
     'homepage_recommendations',
-    selectedLocation || '',
+    activeLocation,
     selectedQuery || '',
     lat || '',
     lng || ''
@@ -264,49 +282,51 @@ function HomeContent() {
   const { data: rawSections, isLoading } = useApiQuery(
     cacheKey,
     () => getHomepageRecommendations({
-      location: selectedLocation || undefined,
+      location: activeLocation || undefined,
       q: selectedQuery || undefined,
       lat: lat || undefined,
       lng: lng || undefined,
     }),
     {
-      dedupingInterval: 5000,
+      dedupingInterval: 10000,
     }
   );
 
-  const dynamicSections = (Array.isArray(rawSections) ? rawSections : []).map(section => ({
-    ...section,
-    items: (section.products || []).map((p, index) => {
-      const isShop = p.type === 'shop' || p.type === 'merchant';
-      const storeName = p.storeName || p.merchant?.storeName || p.merchantStoreName || p.merchantName || p.merchant?.name || (isShop ? p.title : "");
-      const location = p.storeLocation || p.merchantLocation || p.location || p.city || p.merchant?.storeLocation || p.merchant?.city || "";
-      const price = p.price !== undefined && p.price !== null && p.price !== "" ? Number(p.price) : null;
-      const originalPrice = p.originalPrice !== undefined && p.originalPrice !== null && p.originalPrice !== "" ? Number(p.originalPrice) : null;
-      const discountPercent = p.discountPercent !== undefined && Number(p.discountPercent) > 0 
-        ? Number(p.discountPercent) 
-        : (price && originalPrice && originalPrice > price ? Math.round(((originalPrice - price) / originalPrice) * 100) : 0);
-      const validityText = formatValidityText(p.endDate || p.validUntil || p.expiryDate || p.promotionExpiryText, "");
+  const dynamicSections = useMemo(() => {
+    return (Array.isArray(rawSections) ? rawSections : []).map(section => ({
+      ...section,
+      items: (section.products || []).map((p, index) => {
+        const isShop = p.type === 'shop' || p.type === 'merchant';
+        const storeName = p.storeName || p.merchant?.storeName || p.merchantStoreName || p.merchantName || p.merchant?.name || (isShop ? p.title : "");
+        const location = p.storeLocation || p.merchantLocation || p.location || p.city || p.merchant?.storeLocation || p.merchant?.city || "";
+        const price = p.price !== undefined && p.price !== null && p.price !== "" ? Number(p.price) : null;
+        const originalPrice = p.originalPrice !== undefined && p.originalPrice !== null && p.originalPrice !== "" ? Number(p.originalPrice) : null;
+        const discountPercent = p.discountPercent !== undefined && Number(p.discountPercent) > 0 
+          ? Number(p.discountPercent) 
+          : (price && originalPrice && originalPrice > price ? Math.round(((originalPrice - price) / originalPrice) * 100) : 0);
+        const validityText = formatValidityText(p.endDate || p.validUntil || p.expiryDate || p.promotionExpiryText, "");
 
-      return {
-        id: p.id || p.offerId || p.merchantId || p.userId || `item-${index}`,
-        offerId: p.offerId || p.id,
-        merchantId: p.merchantId || p.merchant?.merchantId || p.userId,
-        title: isShop ? (storeName || p.title || 'View Store') : (p.title || "Special Offer"),
-        subtitle: p.description || p.subtitle || p.businessDescription || "",
-        storeName,
-        merchantName: storeName,
-        location,
-        price,
-        originalPrice,
-        discountPercent,
-        validityText,
-        image: p.imageUrl || p.profilePhoto || p.image || (Array.isArray(p.images) && p.images[0]) || "/images/placeholder.webp",
-        badge: discountPercent > 0 ? `${discountPercent}% OFF` : (p.promoTag || p.badge || ""),
-        buttonLabel: isShop ? "View Store" : "View Deal",
-        type: p.type || 'deal'
-      };
-    })
-  })).filter(s => s.items.length > 0);
+        return {
+          id: p.id || p.offerId || p.merchantId || p.userId || `item-${index}`,
+          offerId: p.offerId || p.id,
+          merchantId: p.merchantId || p.merchant?.merchantId || p.userId,
+          title: isShop ? (storeName || p.title || 'View Store') : (p.title || "Special Offer"),
+          subtitle: p.description || p.subtitle || p.businessDescription || "",
+          storeName,
+          merchantName: storeName,
+          location,
+          price,
+          originalPrice,
+          discountPercent,
+          validityText,
+          image: p.imageUrl || p.profilePhoto || p.image || (Array.isArray(p.images) && p.images[0]) || "/images/placeholder.webp",
+          badge: discountPercent > 0 ? `${discountPercent}% OFF` : (p.promoTag || p.badge || ""),
+          buttonLabel: isShop ? "View Store" : "View Deal",
+          type: p.type || 'deal'
+        };
+      })
+    })).filter(s => s.items.length > 0);
+  }, [rawSections]);
 
   const isLoadingRows = isLoading && dynamicSections.length === 0;
 

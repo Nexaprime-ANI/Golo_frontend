@@ -890,9 +890,7 @@ export async function getHomepageRecommendations(params = {}) {
     if (params.lat) query.append("lat", params.lat);
     if (params.lng) query.append("lng", params.lng);
     
-    return apiClient(`/recommendations/homepage?${query.toString()}`, {
-        cache: 'no-store',
-    });
+    return apiClient(`/recommendations/homepage?${query.toString()}`);
 }
 
 const LOCAL_BACKEND_URL = API_ORIGIN_URL;

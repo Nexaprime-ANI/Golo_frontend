@@ -291,15 +291,11 @@ export async function getActiveHomepageBanners(limit = 5, city = "", fullLocatio
     const query = new URLSearchParams({ limit });
     if (city) query.append("city", city);
     if (fullLocation) query.append("fullLocation", fullLocation);
-    return apiClient(`/banners/promotions/active?${query.toString()}`, {
-        cache: 'no-store',
-    });
+    return apiClient(`/banners/promotions/active?${query.toString()}`);
 }
 
 export async function getHomeSectionConfig() {
-    return apiClient('/homepage-config', {
-        cache: 'no-store',
-    });
+    return apiClient('/homepage-config');
 }
 
 export async function getHomepageRecommendations(params = {}) {
@@ -308,9 +304,7 @@ export async function getHomepageRecommendations(params = {}) {
     if (params.lat) query.append("lat", params.lat);
     if (params.lng) query.append("lng", params.lng);
     
-    return apiClient(`/recommendations/homepage?${query.toString()}`, {
-        cache: 'no-store',
-    });
+    return apiClient(`/recommendations/homepage?${query.toString()}`);
 }
 
 export async function getPublicMerchantProfile(merchantId) {

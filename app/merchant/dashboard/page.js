@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useState, Suspense } from "react";
+import { useEffect, useState, useMemo, Suspense } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
@@ -31,7 +31,7 @@ import {
 import { useAuth } from "../../context/AuthContext";
 import MerchantNavbar from "../MerchantNavbar";
 import MerchantPlanBanner from "../MerchantPlanBanner";
-import { getMerchantDashboardSummary, getMerchantProfile, getMerchantRealtimeAnalytics } from "../../lib/api/merchant";;
+import { getMerchantDashboardSummary, getMerchantProfile } from "../../lib/api/merchant";
 function timeAgo(dateString) {
   if (!dateString) return '';
   const date = new Date(dateString);
@@ -57,7 +57,6 @@ function MerchantDashboardContent() {
   const { user, loading, getUserAccountType } = useAuth();
   const [summary, setSummary] = useState(null);
   const [merchantProfile, setMerchantProfile] = useState(null);
-  const [realtimeAnalytics, setRealtimeAnalytics] = useState(null);
   const [lastUpdated, setLastUpdated] = useState(new Date());
   const [graphPeriod, setGraphPeriod] = useState("weekly");
 
@@ -72,30 +71,42 @@ function MerchantDashboardContent() {
   }, [loading, user, router, getUserAccountType]);
 
   useEffect(() => {
+    if (!user || (user?.accountType || getUserAccountType()) !== "merchant") return;
+
+    let isMounted = true;
+
+    // Fetch profile once on mount
+    getMerchantProfile()
+      .then((res) => {
+        if (isMounted && res?.data) setMerchantProfile(res.data);
+      })
+      .catch(() => {});
+
+    // Fetch dashboard summary
     const loadSummary = async () => {
-      if (!user || (user?.accountType || getUserAccountType()) !== "merchant") return;
       try {
-        const [summaryRes, realtimeRes, profileRes] = await Promise.allSettled([
-          getMerchantDashboardSummary(),
-          getMerchantRealtimeAnalytics(),
-          getMerchantProfile(),
-        ]);
-        if (summaryRes.status === "fulfilled") setSummary(summaryRes.value?.data || null);
-        if (realtimeRes.status === "fulfilled") setRealtimeAnalytics(realtimeRes.value?.data || null);
-        if (profileRes.status === "fulfilled") setMerchantProfile(profileRes.value?.data || null);
-        setLastUpdated(new Date());
+        const summaryRes = await getMerchantDashboardSummary();
+        if (isMounted && summaryRes?.data) {
+          setSummary(summaryRes.data);
+          setLastUpdated(new Date());
+        }
       } catch (err) {}
     };
+
     loadSummary();
-    const interval = setInterval(loadSummary, 10000);
-    return () => clearInterval(interval);
+    const interval = setInterval(loadSummary, 30000); // 30s background sync
+
+    return () => {
+      isMounted = false;
+      clearInterval(interval);
+    };
   }, [user, getUserAccountType]);
 
   if (loading || !user) return <div className="min-h-screen bg-[#FAFAFA]" />;
 
   const shopName = merchantProfile?.shopName || merchantProfile?.storeName || user?.shopName || "My Store";
 
-  const getGraphData = () => {
+  const gData = useMemo(() => {
     const data = summary?.performanceGraph?.[graphPeriod] || [];
     if (!data.length) return { labels: [], revenuePoints: [], orderPoints: [], redemptionPoints: [], conversionPoints: [], maxRev: 1000 };
     
@@ -114,14 +125,12 @@ function MerchantDashboardContent() {
       conversionPoints: data.map((d, i) => ({ x: 40 + i * xStep, y: 217 - (d.conversion / maxConv) * 160 })),
       maxRev
     };
-  };
+  }, [summary, graphPeriod]);
   
   const generatePath = (points) => {
     if (!points || points.length === 0) return "";
     return points.map((p, i) => (i === 0 ? `M${p.x} ${p.y}` : `L${p.x} ${p.y}`)).join(" ");
   };
-
-  const gData = getGraphData();
 
   const totalOrders = summary?.stats?.totalOrders ?? 0;
   const revenue = summary?.stats?.revenue ? `₹${summary?.stats?.revenue.toLocaleString('en-IN')}` : "₹0";
@@ -130,19 +139,139 @@ function MerchantDashboardContent() {
   const followers = summary?.stats?.followers ?? 0;
 
   const renderStatusPill = (status) => {
-    switch (status.toLowerCase()) {
+    switch (String(status || "").toLowerCase()) {
+      case "completed":
       case "delivered":
-      case "active":
-        return <span className="px-2 py-0.5 rounded bg-[#ECFDF5] text-[#059669] text-[11px] font-medium border border-[#D1FAE5]">Delivered</span>;
+        return <span className="px-2 py-0.5 rounded bg-[#ECFDF5] text-[#059669] text-[11px] font-medium border border-[#D1FAE5]">Completed</span>;
+      case "accepted":
+        return <span className="px-2 py-0.5 rounded bg-[#EFF6FF] text-[#2563EB] text-[11px] font-medium border border-[#DBEAFE]">Accepted</span>;
       case "pending":
         return <span className="px-2 py-0.5 rounded bg-[#FFFBEB] text-[#D97706] text-[11px] font-medium border border-[#FEF3C7]">Pending</span>;
       case "packed":
-        return <span className="px-2 py-0.5 rounded bg-[#EFF6FF] text-[#2563EB] text-[11px] font-medium border border-[#DBEAFE]">Packed</span>;
+        return <span className="px-2 py-0.5 rounded bg-[#F5F3FF] text-[#7C3AED] text-[11px] font-medium border border-[#EDE9FE]">Packed</span>;
       case "cancelled":
         return <span className="px-2 py-0.5 rounded bg-[#FEF2F2] text-[#DC2626] text-[11px] font-medium border border-[#FEE2E2]">Cancelled</span>;
       default:
         return <span className="px-2 py-0.5 rounded bg-[#F3F4F6] text-[#4B5563] text-[11px] font-medium border border-[#E5E7EB]">{status}</span>;
     }
+  };
+
+  const handleExportCSV = () => {
+    if (!summary) return;
+
+    const escapeCSV = (val) => {
+      if (val === null || val === undefined) return '""';
+      const str = String(val).replace(/"/g, '""');
+      return `"${str}"`;
+    };
+
+    const lines = [];
+
+    // Store Header
+    lines.push('AJUBAJU MERCHANT DASHBOARD REPORT');
+    lines.push(`Generated At,${escapeCSV(new Date().toLocaleString('en-IN'))}`);
+    lines.push(`Store Name,${escapeCSV(shopName)}`);
+    lines.push(`Average Rating,${escapeCSV(summary?.stats?.averageRating ? summary.stats.averageRating.toFixed(1) : '0.0')}`);
+    lines.push(`Total Reviews,${escapeCSV(summary?.stats?.totalReviews || 0)}`);
+    lines.push('');
+
+    // Overview Stats
+    lines.push('--- KEY PERFORMANCE METRICS ---');
+    lines.push('Metric,Value');
+    lines.push(`Total Orders,${escapeCSV(totalOrders)}`);
+    lines.push(`Total Revenue (INR),${escapeCSV(summary?.stats?.revenue || 0)}`);
+    lines.push(`Total Customers,${escapeCSV(customers)}`);
+    lines.push(`Active Offers,${escapeCSV(summary?.stats?.activeOffers || 0)}`);
+    lines.push(`Store Followers,${escapeCSV(followers)}`);
+    lines.push(`Total Redemptions,${escapeCSV(summary?.stats?.totalRedemptions || 0)}`);
+    lines.push(`Conversion Rate (%),${escapeCSV(summary?.stats?.conversionRate || 0)}`);
+    lines.push(`Merchant Profile Views,${escapeCSV(summary?.stats?.profileViews || 0)}`);
+    lines.push('');
+
+    // Today's Activity
+    const act = summary?.todayActivity || {};
+    lines.push("--- TODAY'S ACTIVITY ---");
+    lines.push('Activity,Value');
+    lines.push(`Today Orders,${escapeCSV(act.todayOrders || 0)}`);
+    lines.push(`Today Revenue (INR),${escapeCSV(act.todayRevenue || 0)}`);
+    lines.push(`Today Redemptions,${escapeCSV(act.todayRedemptions || 0)}`);
+    lines.push(`Today Visitors,${escapeCSV(act.todayVisitors || 0)}`);
+    lines.push(`Today Conversion Rate (%),${escapeCSV(act.todayConversionRate || 0)}`);
+    lines.push(`Today Avg Order Value (INR),${escapeCSV(act.todayAvgOrderValue || 0)}`);
+    lines.push('');
+
+    // Recent Orders
+    lines.push('--- RECENT ORDERS ---');
+    lines.push('Order ID,Customer Name,Items Count,Amount (INR),Status,Placed At');
+    if (summary?.recentOrders && summary.recentOrders.length > 0) {
+      summary.recentOrders.forEach((o) => {
+        lines.push(
+          [
+            escapeCSV(o.orderNumber || o._id),
+            escapeCSV(o.customerName || 'Customer'),
+            escapeCSV(o.itemsCount || 1),
+            escapeCSV(o.amount || 0),
+            escapeCSV(o.status || 'pending'),
+            escapeCSV(o.placedAt ? new Date(o.placedAt).toLocaleString('en-IN') : ''),
+          ].join(',')
+        );
+      });
+    } else {
+      lines.push('No recent orders recorded');
+    }
+    lines.push('');
+
+    // Top Performing Offers
+    lines.push('--- TOP PERFORMING OFFERS ---');
+    lines.push('Offer Title,Product,Category,Status,Redeemed,Revenue (INR),Conversion (%)');
+    if (summary?.topPerformingOffers && summary.topPerformingOffers.length > 0) {
+      summary.topPerformingOffers.forEach((off) => {
+        lines.push(
+          [
+            escapeCSV(off.title || 'Untitled Offer'),
+            escapeCSV(off.productName || 'N/A'),
+            escapeCSV(off.category || 'General'),
+            escapeCSV(off.status || 'active'),
+            escapeCSV(off.redeemed || 0),
+            escapeCSV(off.revenue || 0),
+            escapeCSV(off.conversion || 0),
+          ].join(',')
+        );
+      });
+    } else {
+      lines.push('No top performing offers recorded');
+    }
+    lines.push('');
+
+    // Latest Reviews
+    lines.push('--- LATEST REVIEWS ---');
+    lines.push('Customer Name,Rating,Review Content,Date');
+    if (summary?.latestReviews && summary.latestReviews.length > 0) {
+      summary.latestReviews.forEach((r) => {
+        lines.push(
+          [
+            escapeCSV(r.userName || 'Customer'),
+            escapeCSV(r.rating || 0),
+            escapeCSV(r.content || ''),
+            escapeCSV(r.createdAt ? new Date(r.createdAt).toLocaleString('en-IN') : ''),
+          ].join(',')
+        );
+      });
+    } else {
+      lines.push('No reviews recorded');
+    }
+
+    const csvContent = lines.join('\r\n');
+    const blob = new Blob(['\uFEFF' + csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    const dateStr = new Date().toISOString().slice(0, 10);
+    link.href = url;
+    link.setAttribute('download', `merchant_dashboard_${dateStr}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
   };
 
   return (
@@ -179,7 +308,7 @@ function MerchantDashboardContent() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 w-full md:w-auto">
-              <button className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2 border border-gray-300 rounded-md text-sm font-medium hover:bg-gray-50 transition-colors whitespace-nowrap">
+              <button onClick={handleExportCSV} className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2 border border-gray-300 rounded-md text-sm font-medium hover:bg-gray-50 transition-colors whitespace-nowrap cursor-pointer">
                 <Download size={16} /> Export CSV
               </button>
               <button onClick={() => router.push("/merchant/offers/create")} className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2 bg-[#157A4F] text-white rounded-md text-sm font-medium hover:bg-[#10623E] transition-colors whitespace-nowrap">

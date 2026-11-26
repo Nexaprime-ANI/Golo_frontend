@@ -7,7 +7,7 @@ import {
   ArrowLeft, Download, Check, Calendar, CreditCard, FileText, User, 
   Headset, AlertCircle, Clock
 } from "lucide-react";
-import { getPaymentById } from "../../../lib/api/merchant";;
+import { getPaymentById } from "../../../lib/api/merchant";
 import { useAuth } from "../../../context/AuthContext";
 
 export default function TransactionDetailsPage({ params }) {
@@ -155,8 +155,12 @@ export default function TransactionDetailsPage({ params }) {
                   <span className="font-bold text-[#1a1a1a]">{payment.description || "AjuBaju Services"}</span>
                 </div>
                 <div className="flex justify-between items-center text-[13px]">
+                  <span className="text-[#666]">Transaction Type</span>
+                  <span className="font-bold text-[#1a1a1a] capitalize">{payment.type || "Payment"}</span>
+                </div>
+                <div className="flex justify-between items-center text-[13px]">
                   <span className="text-[#666]">Billing Type</span>
-                  <span className="font-bold text-[#1a1a1a]">One-time</span>
+                  <span className="font-bold text-[#1a1a1a]">{payment.billingCycle || (payment.type === "subscription" ? "Monthly" : "One-time")}</span>
                 </div>
                 <div className="flex justify-between items-center text-[13px]">
                   <span className="text-[#666]">Date</span>
