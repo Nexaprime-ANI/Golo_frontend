@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { Download, Megaphone, Plus, Search, User } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import MerchantNavbar from "../MerchantNavbar";
-import { getMyBannerPromotions, payForBannerPromotion } from "../../lib/api/merchant";;
+import { getMyBannerPromotions } from "../../lib/api/merchant";
 
 function formatDate(dateStr) {
   if (!dateStr) return "-";
@@ -39,10 +39,11 @@ function getBannerDisplayStatus(row) {
   if (row?.pausedAt) return "paused";
   
   const rawStatus = String(row?.status || "").trim().toLowerCase();
+  const rawPaymentStatus = String(row?.paymentStatus || "").trim().toLowerCase();
   if (rawStatus === "deleted") return "deleted";
   if (rawStatus === "rejected") return "rejected";
   if (rawStatus === "under_review") return "under_review";
-  if (rawStatus === "pending") return "pending_payment";
+  if (rawStatus === "pending" && rawPaymentStatus !== "paid") return "pending_payment";
 
   const startDate = parseDateValue(row?.startDate || row?.start || row?.start_date);
   const endDate = parseDateValue(row?.endDate || row?.end || row?.end_date);
@@ -111,17 +112,7 @@ export default function MerchantBannersPage() {
     }
   };
 
-  const handlePayNow = async (requestId) => {
-    setActionMessage("");
-    setActionError("");
-    try {
-      await payForBannerPromotion(requestId, `MOCK_PAY_${Date.now()}`);
-      setRows((prev) => prev.map((row) => (row._id === requestId ? { ...row, paymentStatus: "paid" } : row)));
-      setActionMessage("Payment completed successfully.");
-    } catch (error) {
-      setActionError(error?.data?.message || "Failed to process payment.");
-    }
-  };
+
 
   const handleExportCsv = () => {
     const exportRows = (filteredRows.length > 0 ? filteredRows : rows).map((row) => ({
@@ -305,14 +296,6 @@ export default function MerchantBannersPage() {
                               Edit
                             </button>
                           )}
-                          {displayStatus !== "deleted" && (row.status === "approved" || row.status === "pending") && row.paymentStatus !== "paid" ? (
-                            <button
-                              onClick={() => handlePayNow(row.requestId)}
-                              className="h-7 rounded-[6px] bg-[#157a4f] px-3 text-[10px] font-semibold text-white"
-                            >
-                              Pay Now
-                            </button>
-                          ) : null}
                         </div>
                       </td>
                     </tr>

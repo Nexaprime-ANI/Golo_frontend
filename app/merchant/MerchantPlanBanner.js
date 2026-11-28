@@ -1,5 +1,5 @@
 import React from 'react';
-import { Gift, ArrowRight, Rocket } from 'lucide-react';
+import { Gift, ArrowRight, Rocket, AlertTriangle } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 
 export default function MerchantPlanBanner({ merchantProfile }) {
@@ -73,6 +73,47 @@ export default function MerchantPlanBanner({ merchantProfile }) {
   const handleUpgrade = () => {
     router.push('/merchant/upgrade');
   };
+
+  // ── Expired Paid Subscription Banner (Highest priority alert) ────────────────
+  const isPaidExpired =
+    merchantProfile.storeStatus === 'presently_inactive' ||
+    merchantProfile.isStoreActive === false ||
+    (subscription.hasEverSubscribed && subscription.status === 'EXPIRED') ||
+    (subscription.hasEverSubscribed && subscription.expiresAt && new Date(subscription.expiresAt) <= now && status !== 'TRIAL');
+
+  if (isPaidExpired) {
+    return (
+      <div className="w-full rounded-2xl border border-[#fed7aa] bg-[#fff7ed] p-4 lg:py-5 lg:px-6 mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
+        <div className="flex items-center gap-4">
+          <div className="w-12 h-12 lg:w-14 lg:h-14 rounded-full bg-[#ffedd5] flex items-center justify-center flex-shrink-0">
+            <AlertTriangle className="text-[#ea580c] w-6 h-6 lg:w-7 lg:h-7" />
+          </div>
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="text-[17px] lg:text-[19px] font-bold text-[#9a3412]">
+                Subscription Plan Expired — Store Inactive
+              </h3>
+              <span className="text-[11px] font-bold uppercase tracking-wider bg-[#fef3c7] text-[#b45309] border border-[#fde68a] px-2 py-0.5 rounded-full">
+                Presently Inactive
+              </span>
+            </div>
+            <p className="text-[#7c2d12] text-[13px] lg:text-[14px] mt-1 leading-relaxed">
+              Your store is presently marked inactive to customers and your products & offers are hidden until renewal. Renew now to instantly reactivate your store and show your catalog again.
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center justify-end gap-3 mt-2 sm:mt-0 flex-shrink-0">
+          <button
+            onClick={handleUpgrade}
+            className="w-full sm:w-auto h-10 lg:h-11 px-6 rounded-xl bg-[#ea580c] hover:bg-[#c2410c] text-white font-semibold text-[14px] flex items-center justify-center gap-2 transition-colors shadow-sm"
+          >
+            Renew Plan Now <ArrowRight size={16} strokeWidth={2.5} />
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   if (trialActive) {
     return (

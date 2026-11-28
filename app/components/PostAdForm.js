@@ -342,7 +342,10 @@ export default function PostAdForm({
     const normalizedCategory = normalizeCategoryName(initialAd.category);
     const categoryObj = findCategoryObject(normalizedCategory) || categories[0];
     const categoryData = getCategoryDataSourceFromAd(initialAd);
-    const derivedSub = initialAd.subCategory || categoryData.subCategory || categoryData.listingType || categoryData.type || categoryData.tributeType;
+    const rawDerivedSub = initialAd.subCategory || categoryData.subCategory || categoryData.listingType || categoryData.type || categoryData.tributeType;
+    const derivedSub = ((categoryObj?.name === "Property" || categoryObj?.name === "Vehicle") && String(rawDerivedSub).trim().toLowerCase() === "buy")
+      ? "Sell"
+      : rawDerivedSub;
 
     setAdTitleState(initialAd.title || "");
     setAdDescriptionState(initialAd.description || "");
@@ -701,7 +704,7 @@ export default function PostAdForm({
         }
         break;
       case "Vehicle":
-        if (selectedSub === "Sell") {
+        if (selectedSub === "Sell" || selectedSub === "Buy") {
           isComplete = isFilled(vehicleSellTransmission) && isFilled(vehicleSellRC) && isFilled(vehicleSellType) && isFilled(vehicleSellBrand) && isFilled(vehicleSellModel) && isFilled(vehicleSellYear) && isFilled(vehicleSellKMDriven) && isFilled(vehicleSellFuelType) && isFilled(vehicleSellPrice);
           if (isComplete) {
             categoryData = {
@@ -786,7 +789,7 @@ export default function PostAdForm({
         break;
       case "Property":
         if (selectedSub === "Rent") isComplete = isFilled(propertyTypeRent) && isFilled(monthlyRent);
-        else if (selectedSub === "Sell") isComplete = isFilled(propertyTypeSell) && isFilled(bhk);
+        else if (selectedSub === "Sell" || selectedSub === "Buy") isComplete = isFilled(propertyTypeSell) && isFilled(bhk);
         if (isComplete) {
           categoryData = selectedSub === "Rent"
             ? {
@@ -1348,7 +1351,7 @@ export default function PostAdForm({
                   key={i}
                   onClick={() => setSelectedSub(option)}
                   className={`rounded-full px-3 py-1.5 text-xs font-medium transition sm:px-6 sm:py-2 sm:text-sm
-                  ${selectedSub === option
+                  ${(selectedSub === option || (option === "Sell" && selectedSub === "Buy"))
                       ? "bg-[#157A4F] text-white shadow-md"
                       : "bg-[#FFF3D6] text-gray-700 hover:bg-[#F5B849] hover:text-white"
                     }`}
@@ -1669,7 +1672,7 @@ export default function PostAdForm({
               </div>
             )}
 
-            {selectedCategory.name === "Vehicle" && selectedSub === "Sell" && (
+            {selectedCategory.name === "Vehicle" && (selectedSub === "Sell" || selectedSub === "Buy") && (
               <div className="grid grid-cols-2 gap-6">
                 <div className="col-span-2"><label className="text-sm font-medium text-gray-700">Vehicle Type</label><select className={inputStyle} value={vehicleSellType} onChange={(e) => setVehicleSellType(e.target.value)}><option value="">Vehicle Type (e.g. Four Wheeler)</option><option value="Four Wheeler">Four Wheeler</option><option value="Two Wheeler">Two Wheeler</option><option value="Three Wheeler">Three Wheeler</option><option value="Truck">Truck</option><option value="Other">Other</option></select></div>
                 <div><label className="text-sm font-medium text-gray-700">Brand</label><input placeholder="Maruti" className={inputStyle} value={vehicleSellBrand} onChange={(e) => setVehicleSellBrand(e.target.value)} /></div>
@@ -1758,7 +1761,7 @@ export default function PostAdForm({
               </div>
             )}
 
-            {selectedCategory.name === "Property" && selectedSub === "Sell" && (
+            {selectedCategory.name === "Property" && (selectedSub === "Sell" || selectedSub === "Buy") && (
               <div className="grid grid-cols-2 gap-6">
                 <div className="col-span-2"><label className="text-sm font-medium text-gray-700">Property Type</label><select value={propertyTypeSell} onChange={(e) => setPropertyTypeSell(e.target.value)} className={inputStyle}><option value="">Select Property Type</option><option value="Apartment">Apartment</option><option value="House">House</option><option value="Plot">Plot</option><option value="Commercial">Commercial</option></select></div>
                 <div><label className="text-sm font-medium text-gray-700">BHK</label><input placeholder="2 BHK" value={bhk} onChange={(e) => setBhk(e.target.value)} className={inputStyle} /></div>

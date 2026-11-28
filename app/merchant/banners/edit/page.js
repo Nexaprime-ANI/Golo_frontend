@@ -1,12 +1,18 @@
 "use client";
 
-import { Suspense, useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, Save, Sparkles, Trash2, Pause, Play } from "lucide-react";
+import { ArrowLeft, Save, Sparkles, Trash2, Pause, Play, CreditCard, CheckCircle2 } from "lucide-react";
 import { useAuth } from "../../../context/AuthContext";
 import MerchantNavbar from "../../MerchantNavbar";
-import { getMyBannerPromotions, updateMyBannerPromotion, deleteBannerPromotion } from "../../../lib/api/merchant";;
+import { 
+  getMyBannerPromotions, 
+  updateMyBannerPromotion, 
+  deleteBannerPromotion,
+  openRazorpayCheckout,
+  payForBannerPromotion 
+} from "../../../lib/api/merchant";
 import { uploadToCloudinary } from "../../../services/cloudinaryConfig";
 
 const BANNER_CATEGORIES = [
@@ -93,6 +99,8 @@ function MerchantBannerEditContent() {
 
   const [isDeleting, setIsDeleting] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [bannerData, setBannerData] = useState(null);
+  const [isPaying, setIsPaying] = useState(false);
 
   const handleMerchantLogout = async () => {
     await logout();
@@ -206,6 +214,7 @@ function MerchantBannerEditContent() {
           return;
         }
 
+        setBannerData(banner);
         setFormData({
           id: banner.requestId || banner._id || "",
           bannerTitle: banner.bannerTitle || "",
@@ -243,6 +252,77 @@ function MerchantBannerEditContent() {
     }
   };
 
+  const isPaymentPending = useMemo(() => {
+    if (!bannerData) return false;
+    const paymentStatus = String(bannerData.paymentStatus || "").trim().toLowerCase();
+    const status = String(bannerData.status || "").trim().toLowerCase();
+    if (paymentStatus === "paid") return false;
+    return (
+      paymentStatus === "pending" ||
+      paymentStatus === "cancelled" ||
+      paymentStatus === "failed" ||
+      paymentStatus === "unpaid" ||
+      paymentStatus === "" ||
+      status === "pending" ||
+      status === "pending_payment" ||
+      status === "cancelled" ||
+      !bannerData.paidAt
+    );
+  }, [bannerData]);
+
+  const handlePayNow = async () => {
+    if (!bannerData) return;
+    const targetId = bannerData.requestId || bannerData._id || bannerId;
+    if (!targetId) return;
+
+    try {
+      setIsPaying(true);
+      setFetchError("");
+      setSaveMessage("Opening secure Razorpay payment gateway...");
+
+      const payAmount = Math.max(1, Math.round(Number(bannerData.totalPrice || 1)));
+
+      const paymentResult = await openRazorpayCheckout({
+        amount: payAmount,
+        description: `Banner Promotion: ${formData.bannerTitle || bannerData.bannerTitle || "Banner"}`,
+        notes: {
+          type: "banner",
+          bannerRequestId: targetId,
+          bannerTitle: formData.bannerTitle || bannerData.bannerTitle || "",
+          category: formData.bannerCategory || bannerData.bannerCategory || "",
+        },
+        prefill: {
+          name: user?.name || user?.merchantProfile?.businessName || "",
+          email: user?.email || "",
+          contact: user?.phone || user?.merchantProfile?.phone || "",
+        },
+      });
+
+      const paymentRef =
+        paymentResult?.verification?.payment?.razorpayPaymentId ||
+        paymentResult?.verification?.razorpayPaymentId ||
+        paymentResult?.paymentRecord?.razorpayPaymentId ||
+        `PAY_${Date.now()}`;
+
+      setSaveMessage("Payment verified! Activating and publishing your banner...");
+      await payForBannerPromotion(targetId, paymentRef);
+
+      setBannerData((prev) => ({
+        ...prev,
+        paymentStatus: "paid",
+        status: "active",
+        paidAt: new Date().toISOString(),
+        paymentReference: paymentRef,
+      }));
+      setSaveMessage("Payment completed successfully! Your banner is now approved, active, and published.");
+    } catch (err) {
+      console.error("Payment failed", err);
+      setFetchError(err?.data?.message || err?.message || "Payment checkout was cancelled or failed.");
+    } finally {
+      setIsPaying(false);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-[#FAFAFA] text-[#1b1b1b]" style={{ fontFamily: "var(--font-poppins), system-ui, sans-serif" }}>
       <MerchantNavbar activeKey="banners" />
@@ -266,6 +346,53 @@ function MerchantBannerEditContent() {
 
             {fetchError ? <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-[12px] text-red-700">{fetchError}</div> : null}
             {saveMessage ? <div className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-[12px] text-emerald-700">{saveMessage}</div> : null}
+
+            {isPaymentPending ? (
+              <div className="mb-6 rounded-[20px] border-2 border-[#eab308] bg-[#fffdf0] p-5 shadow-sm">
+                <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+                  <div className="flex items-start gap-3.5">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-500/15 text-amber-800">
+                      <CreditCard size={22} />
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <h3 className="text-[16px] font-bold text-gray-900">Payment Pending / Not Completed</h3>
+                        <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-800">
+                          Unpaid
+                        </span>
+                      </div>
+                      <p className="mt-1 text-[13px] text-gray-600">
+                        This banner is currently unpublished because the payment was not completed. Pay <span className="font-bold text-[#1f1f1f]">₹{bannerData?.totalPrice || 0}</span> to activate and post it immediately.
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handlePayNow}
+                    disabled={isPaying || isSaving}
+                    className="inline-flex shrink-0 items-center justify-center gap-2 rounded-[12px] bg-[#157a4f] px-6 py-3 text-[13px] font-semibold text-white shadow-md transition hover:bg-[#12653e] disabled:cursor-not-allowed disabled:opacity-70"
+                  >
+                    <CreditCard size={15} />
+                    {isPaying ? "Processing..." : `Pay Now (₹${bannerData?.totalPrice || 0})`}
+                  </button>
+                </div>
+              </div>
+            ) : bannerData?.paymentStatus === "paid" ? (
+              <div className="mb-6 flex items-center justify-between rounded-[16px] border border-emerald-200 bg-emerald-50 px-4 py-3">
+                <div className="flex items-center gap-2">
+                  <CheckCircle2 size={16} className="text-emerald-600" />
+                  <span className="text-[13px] font-semibold text-emerald-800">Payment Verified & Completed</span>
+                  {bannerData?.paidAt && (
+                    <span className="text-[11px] text-emerald-600">
+                      (Paid on {new Date(bannerData.paidAt).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })})
+                    </span>
+                  )}
+                </div>
+                <span className="rounded-full bg-emerald-100 px-3 py-1 text-[11px] font-bold text-emerald-800">
+                  ₹{bannerData?.totalPrice || 0} Paid
+                </span>
+              </div>
+            ) : null}
 
             {isFetching ? <div className="rounded-xl border border-[#e7e7e7] bg-[#fafafa] px-4 py-6 text-[13px] text-[#666]">Loading banner details...</div> : (
               <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1.05fr_0.95fr]">
@@ -357,15 +484,25 @@ function MerchantBannerEditContent() {
                   </div>
 
                   <div className="flex flex-wrap gap-3">
-                    <button onClick={handleSave} disabled={isSaving} className="inline-flex items-center gap-2 rounded-[12px] bg-[#157a4f] px-5 py-3 text-[13px] font-semibold text-white shadow-sm transition hover:bg-[#12653e] disabled:cursor-not-allowed disabled:opacity-70">
+                    <button onClick={handleSave} disabled={isSaving || isPaying} className="inline-flex items-center gap-2 rounded-[12px] bg-[#157a4f] px-5 py-3 text-[13px] font-semibold text-white shadow-sm transition hover:bg-[#12653e] disabled:cursor-not-allowed disabled:opacity-70">
                       <Save size={14} /> {isSaving ? "Saving..." : "Save Banner"}
                     </button>
-                    <button onClick={handleTogglePause} disabled={isSaving} className="inline-flex items-center gap-2 rounded-[12px] bg-[#ff9800] px-5 py-3 text-[13px] font-semibold text-white shadow-sm transition hover:bg-[#e68a00] disabled:cursor-not-allowed disabled:opacity-70">
+                    {isPaymentPending ? (
+                      <button
+                        type="button"
+                        onClick={handlePayNow}
+                        disabled={isPaying || isSaving}
+                        className="inline-flex items-center gap-2 rounded-[12px] bg-[#2f9e58] px-5 py-3 text-[13px] font-semibold text-white shadow-sm transition hover:bg-[#258548] disabled:cursor-not-allowed disabled:opacity-70"
+                      >
+                        <CreditCard size={14} /> {isPaying ? "Processing..." : `Pay Now (₹${bannerData?.totalPrice || 0})`}
+                      </button>
+                    ) : null}
+                    <button onClick={handleTogglePause} disabled={isSaving || isPaying || isPaymentPending} className="inline-flex items-center gap-2 rounded-[12px] bg-[#ff9800] px-5 py-3 text-[13px] font-semibold text-white shadow-sm transition hover:bg-[#e68a00] disabled:cursor-not-allowed disabled:opacity-70">
                       {formData.isPaused ? <Play size={14} /> : <Pause size={14} />} {formData.isPaused ? "Resume Banner" : "Pause Banner"}
                     </button>
                     <button 
                       onClick={() => setShowDeleteModal(true)} 
-                      disabled={isDeleting || isSaving}
+                      disabled={isDeleting || isSaving || isPaying}
                       className="inline-flex items-center gap-2 rounded-[12px] bg-red-500 px-5 py-3 text-[13px] font-semibold text-white shadow-sm transition hover:bg-red-600 disabled:cursor-not-allowed disabled:opacity-70"
                     >
                       <Trash2 size={14} /> {isDeleting ? "Deleting..." : "Delete Banner"}

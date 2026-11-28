@@ -419,25 +419,45 @@ function AgeGenderWidget({ data, totalCustomers }) {
 
 function DeviceWidget({ data, totalCustomers }) {
   const platforms = data || {};
+  const counts = platforms.counts || {};
   
-  // The backend currently provides percentages directly as { Mobile: 68, Desktop: 20, Tablet: 12 }
   const mobile = typeof platforms.Mobile === 'number' ? platforms.Mobile : 0;
   const desktop = typeof platforms.Desktop === 'number' ? platforms.Desktop : 0;
   const tablet = typeof platforms.Tablet === 'number' ? platforms.Tablet : 0;
-  
-  const sum = mobile + desktop + tablet;
-  const hasData = sum > 0;
+  const other = typeof platforms.Other === 'number' ? platforms.Other : 0;
 
-  const other = typeof platforms.Other === 'number' 
-    ? platforms.Other 
-    : (hasData ? Math.max(0, 100 - sum) : 0);
+  const totalRaw =
+    typeof platforms.total === 'number'
+      ? platforms.total
+      : typeof totalCustomers === 'number'
+      ? totalCustomers
+      : 0;
 
-  const totalRaw = hasData ? (totalCustomers || 0) : 0;
-  
-  const mobileRaw = hasData ? Math.round((mobile / 100) * totalRaw) : 0;
-  const desktopRaw = hasData ? Math.round((desktop / 100) * totalRaw) : 0;
-  const tabletRaw = hasData ? Math.round((tablet / 100) * totalRaw) : 0;
-  const otherRaw = hasData ? Math.max(0, totalRaw - mobileRaw - desktopRaw - tabletRaw) : 0;
+  // Use explicit backend counts if available, otherwise calculate from percent & total
+  const mobileRaw =
+    typeof counts.Mobile === 'number'
+      ? counts.Mobile
+      : totalRaw > 0
+      ? Math.round((mobile / 100) * totalRaw)
+      : 0;
+  const desktopRaw =
+    typeof counts.Desktop === 'number'
+      ? counts.Desktop
+      : totalRaw > 0
+      ? Math.round((desktop / 100) * totalRaw)
+      : 0;
+  const tabletRaw =
+    typeof counts.Tablet === 'number'
+      ? counts.Tablet
+      : totalRaw > 0
+      ? Math.round((tablet / 100) * totalRaw)
+      : 0;
+  const otherRaw =
+    typeof counts.Other === 'number'
+      ? counts.Other
+      : totalRaw > 0
+      ? Math.max(0, totalRaw - mobileRaw - desktopRaw - tabletRaw)
+      : 0;
 
   return (
     <div className="bg-white rounded-[16px] p-6 shadow-sm border border-gray-100 h-72 flex flex-col">
@@ -502,18 +522,25 @@ function LocationWidget({ data, totalCustomers }) {
       <h3 className="text-[15px] font-bold text-gray-900 mb-6">Location Breakdown</h3>
       
       <div className="flex-1 space-y-3.5 flex flex-col justify-center">
-        {locations.map(loc => (
-          <div key={loc.name} className="flex items-center justify-between text-[11px]">
-            <span className="text-gray-600 font-medium w-20">{loc.name}</span>
-            <div className="flex-1 mx-4 h-2 bg-gray-100 rounded-full overflow-hidden">
-              <div className="h-full bg-[#10B981] rounded-full" style={{ width: `${loc.percent}%` }}></div>
+        {locations.length > 0 ? (
+          locations.map(loc => (
+            <div key={loc.name} className="flex items-center justify-between text-[11px]">
+              <span className="text-gray-600 font-medium w-20 truncate">{loc.name}</span>
+              <div className="flex-1 mx-4 h-2 bg-gray-100 rounded-full overflow-hidden">
+                <div className="h-full bg-[#10B981] rounded-full" style={{ width: `${loc.percent}%` }}></div>
+              </div>
+              <div className="flex gap-3 justify-end">
+                <span className="font-bold text-gray-900 w-6 text-right">{loc.percent}%</span>
+                <span className="text-gray-400 w-8 text-right">{loc.count}</span>
+              </div>
             </div>
-            <div className="flex gap-3 justify-end">
-              <span className="font-bold text-gray-900 w-6 text-right">{loc.percent}%</span>
-              <span className="text-gray-400 w-8 text-right">{loc.count}</span>
-            </div>
+          ))
+        ) : (
+          <div className="flex flex-col items-center justify-center text-center py-6 text-gray-400 text-xs">
+            <span>No location data yet</span>
+            <span className="text-[10px] text-gray-400 mt-1">Populates as customers claim &amp; redeem offers</span>
           </div>
-        ))}
+        )}
       </div>
     </div>
   );

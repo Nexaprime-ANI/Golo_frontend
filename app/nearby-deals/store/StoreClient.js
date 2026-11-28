@@ -8,16 +8,16 @@ import dynamic from "next/dynamic";
 import Navbar from "../../components/Navbar";
 import Footer from "../../components/Footer";
 import { getNearbyOffers } from "../../lib/api/ads";
-import { getPublicMerchantProducts, getPublicMerchantProfile, getPublicMerchantStoreLocation, getPublicMerchantReviewStats, toggleFollowMerchant, checkFollowStatus } from "../../lib/api/merchant";
+import { getPublicMerchantProducts, getPublicMerchantProfile, getPublicMerchantStoreLocation, getPublicMerchantReviewStats, getPublicMerchantReviews, toggleFollowMerchant, checkFollowStatus } from "../../lib/api/merchant";
 import { getR2PublicUrl } from "../../services/cloudflareR2Config";
 
 // Dynamically import Leaflet map
 const LeafletMap = dynamic(() => import("../../components/LeafletMap"), { ssr: false });
 
-export default function NearbyStorePage() {
+export default function NearbyStorePage({ initialMerchantId }) {
   return (
     <Suspense fallback={<StoreLoadingSkeleton />}>
-      <NearbyStoreContent />
+      <NearbyStoreContent initialMerchantId={initialMerchantId} />
     </Suspense>
   );
 }
@@ -73,7 +73,7 @@ function StoreLoadingSkeleton() {
   );
 }
 
-function NearbyStoreContent() {
+function NearbyStoreContent({ initialMerchantId }) {
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -83,20 +83,25 @@ function NearbyStoreContent() {
   const [offers, setOffers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [merchantId, setMerchantId] = useState(null);
+  const fromUrl = searchParams.get("merchantId");
+  const initialId = initialMerchantId || fromUrl || (typeof window !== "undefined" ? sessionStorage.getItem("merchantId") : null);
+  const [merchantId, setMerchantId] = useState(initialId);
   const [reviewStats, setReviewStats] = useState({ averageRating: 0, totalReviews: 0 });
+  const [storeReviews, setStoreReviews] = useState([]);
+  const [loadingReviews, setLoadingReviews] = useState(false);
   const [isFollowing, setIsFollowing] = useState(false);
   const [followLoading, setFollowLoading] = useState(false);
 
-  // Prefer the URL so direct links are never overridden by stale session state.
+  // Keep merchantId synchronized if query param changes
   useEffect(() => {
-    const stored = sessionStorage.getItem("merchantId");
-    const fromUrl = searchParams.get("merchantId");
-    const id = fromUrl || stored;
+    const urlId = searchParams.get("merchantId");
+    const stored = typeof window !== "undefined" ? sessionStorage.getItem("merchantId") : null;
+    const resolvedId = urlId || initialMerchantId || stored;
     
-    if (id) {
-      setMerchantId(id);
-      // Clear sessionStorage after reading to avoid persistence
+    if (resolvedId) {
+      if (resolvedId !== merchantId) {
+        setMerchantId(resolvedId);
+      }
       if (stored) {
         sessionStorage.removeItem("merchantId");
       }
@@ -106,17 +111,28 @@ function NearbyStoreContent() {
         router.replace(`/nearby-deals?${searchParams.toString()}`);
       }
     }
-  }, [searchParams]);
+  }, [searchParams, initialMerchantId, merchantId]);
 
   const normalizeId = (value) => String(value || "").trim();
 
   const extractOffers = (response) => {
-    if (Array.isArray(response?.data)) return response.data;
-    if (Array.isArray(response?.data?.offers)) return response.data.offers;
-    if (Array.isArray(response?.data?.items)) return response.data.items;
-    if (Array.isArray(response?.offers)) return response.offers;
-    if (Array.isArray(response?.items)) return response.items;
-    return [];
+    let list = [];
+    if (Array.isArray(response?.data)) list = response.data;
+    else if (Array.isArray(response?.data?.offers)) list = response.data.offers;
+    else if (Array.isArray(response?.data?.items)) list = response.data.items;
+    else if (Array.isArray(response?.offers)) list = response.offers;
+    else if (Array.isArray(response?.items)) list = response.items;
+
+    const now = Date.now();
+    return list.filter((offer) => {
+      if (offer?.isExpired || offer?.status === "expired") return false;
+      const expiryCandidate = offer?.endsAt || offer?.endDate || offer?.expiresAt || offer?.expiry;
+      if (expiryCandidate) {
+        const ts = new Date(expiryCandidate).getTime();
+        if (!Number.isNaN(ts) && ts <= now) return false;
+      }
+      return true;
+    });
   };
 
   const extractProducts = (response) => {
@@ -151,17 +167,18 @@ function NearbyStoreContent() {
         setLoading(true);
         setError("");
 
-        const [profileData, locationData, productsData, merchantOffersRes, reviewData, followData] = await Promise.all([
-          getPublicMerchantProfile(id),
-          getPublicMerchantStoreLocation(id),
-          getPublicMerchantProducts(id),
-          getNearbyOffers({ merchantId: id }),
-          getPublicMerchantReviewStats(id),
+        // Run all public store endpoints in a single concurrent batch
+        const [profileData, locationData, productsData, merchantOffersRes, reviewsRes, followData] = await Promise.all([
+          getPublicMerchantProfile(id).catch(() => null),
+          getPublicMerchantStoreLocation(id).catch(() => null),
+          getPublicMerchantProducts(id, { limit: 100 }).catch(() => null),
+          getNearbyOffers({ merchantId: id }).catch(() => null),
+          getPublicMerchantReviews(id, { page: 1, limit: 10 }).catch(() => null),
           checkFollowStatus(id).catch(() => ({ success: true, isFollowing: false }))
         ]);
 
         if (followData && followData.isFollowing !== undefined) {
-            setIsFollowing(followData.isFollowing);
+          setIsFollowing(followData.isFollowing);
         }
 
         if (!profileData?.data) {
@@ -171,21 +188,11 @@ function NearbyStoreContent() {
         }
 
         const data = profileData.data;
-        const canonicalMerchantId = normalizeId(
-          data?.userId || data?.merchantId || id
-        );
-        const acceptedMerchantIds = new Set(
-          [
-            merchantId,
-            canonicalMerchantId,
-            profileData?._id,
-            profileData?.id,
-          ]
-            .map(normalizeId)
-            .filter(Boolean)
-        );
+        const isInactiveStore =
+          data?.storeStatus === "presently_inactive" ||
+          data?.isStoreActive === false;
 
-        const merchantOffers = extractOffers(merchantOffersRes);
+        const merchantOffers = isInactiveStore ? [] : extractOffers(merchantOffersRes);
         setOffers(merchantOffers);
 
         const firstOfferMerchant = merchantOffers[0]?.merchant || null;
@@ -217,52 +224,55 @@ function NearbyStoreContent() {
 
         setMerchant(mergedMerchant);
 
-        const fallbackProducts = dedupeProducts(
-          merchantOffers.flatMap((offer) =>
-            Array.isArray(offer?.selectedProducts)
-              ? offer.selectedProducts.map((product) => ({
-                  ...product,
-                  id: product?.productId,
-                  name: product?.productName,
-                  price: Number(product?.offerPrice || 0),
-                  originalPrice: Number(product?.originalPrice || 0),
-                  image: product?.imageUrl || "",
-                  category: offer?.category || "Product",
-                }))
-              : [],
-          ),
-        );
-
-        setProducts(fallbackProducts);
-        setLocation(null);
-
-        try {
-          const locationRes = await getPublicMerchantStoreLocation(canonicalMerchantId);
-          if (locationRes?.data) {
-            setLocation(locationRes.data);
-          }
-        } catch {
+        // Store Location
+        if (locationData?.data) {
+          setLocation(locationData.data);
+        } else if (data?.storeLocationLatitude && data?.storeLocationLongitude) {
+          setLocation({
+            address: data.storeLocation || "",
+            latitude: data.storeLocationLatitude,
+            longitude: data.storeLocationLongitude,
+          });
+        } else {
+          setLocation(null);
         }
 
-        try {
-          const productsRes = await getPublicMerchantProducts(canonicalMerchantId, { limit: 100 });
-          const publicProducts = extractProducts(productsRes);
+        // Store Products
+        if (isInactiveStore) {
+          setProducts([]);
+        } else {
+          const publicProducts = extractProducts(productsData);
           if (publicProducts.length > 0) {
             setProducts(publicProducts);
+          } else {
+            const fallbackProducts = dedupeProducts(
+              merchantOffers.flatMap((offer) =>
+                Array.isArray(offer?.selectedProducts)
+                  ? offer.selectedProducts.map((product) => ({
+                      ...product,
+                      id: product?.productId,
+                      name: product?.productName,
+                      price: Number(product?.offerPrice || 0),
+                      originalPrice: Number(product?.originalPrice || 0),
+                      image: product?.imageUrl || "",
+                      category: offer?.category || "Product",
+                    }))
+                  : []
+              )
+            );
+            setProducts(fallbackProducts);
           }
-        } catch {
         }
 
-        try {
-          const statsRes = await getPublicMerchantReviewStats(canonicalMerchantId);
-          if (statsRes?.success && statsRes?.data) {
-            setReviewStats({
-              averageRating: Number(statsRes.data.averageRating || 0),
-              totalReviews: Number(statsRes.data.totalReviews || 0),
-            });
-          }
-        } catch {
-          // reviews may not be available yet
+        // Reviews and ratings
+        if (reviewsRes?.data?.reviews) {
+          setStoreReviews(reviewsRes.data.reviews);
+        }
+        if (reviewsRes?.data?.stats) {
+          setReviewStats({
+            averageRating: Number(reviewsRes.data.stats.averageRating || 0),
+            totalReviews: Number(reviewsRes.data.stats.totalReviews || 0),
+          });
         }
       } catch (err) {
         console.error("Error loading merchant data:", err);
@@ -352,21 +362,27 @@ function NearbyStoreContent() {
     merchant?.profile?.bio ||
     merchant?.merchantProfile?.storeSubCategory ||
     "Premium services and products from our trusted merchant";
-  const resolvedStoreImage = getR2PublicUrl(
+  const resolvedProfilePhoto = getR2PublicUrl(
+    merchant?.profilePhoto ||
+    merchant?.merchantProfile?.profilePhoto
+  );
+  const resolvedShopPhoto = getR2PublicUrl(
     merchant?.shopPhoto ||
     merchant?.merchantProfile?.shopPhoto ||
-    offers[0]?.merchant?.shopPhoto ||
-    products.find((item) => item?.image || item?.imageUrl)?.image ||
-    products.find((item) => item?.image || item?.imageUrl)?.imageUrl ||
-    merchant?.profilePhoto ||
-    "/images/default-user-avatar.jpg"
+    offers[0]?.merchant?.shopPhoto
   );
+  const resolvedStoreImage = resolvedShopPhoto || resolvedProfilePhoto || "";
 
   const storeCategory = merchant?.profile?.category || merchant?.merchantProfile?.storeCategory || merchant?.category || "Store";
   const storeSubCategory = merchant?.profile?.subCategory || merchant?.merchantProfile?.storeSubCategory || merchant?.subCategory || "";
   const categoryDisplay = storeSubCategory && storeCategory !== storeSubCategory ? `${storeCategory} • ${storeSubCategory}` : storeCategory;
   const merchantRole = merchant?.profile?.merchantRole || merchant?.merchantProfile?.merchantRole || merchant?.merchantRole || "Merchant";
   const roleDisplay = merchantRole === 'Both' ? 'Merchant & Service Provider' : merchantRole;
+  const isStoreInactive =
+    merchant?.storeStatus === "presently_inactive" ||
+    merchant?.isStoreActive === false ||
+    merchant?.merchantProfile?.storeStatus === "presently_inactive" ||
+    merchant?.merchantProfile?.isStoreActive === false;
 
   return (
     <main className="relative z-10 min-h-screen bg-transparent">
@@ -377,15 +393,21 @@ function NearbyStoreContent() {
         <div className="rounded-2xl border border-[#d8dce3] bg-white p-5 lg:p-7 shadow-sm mb-6 mt-3">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div className="flex items-center gap-4">
-              <div className="h-16 w-16 overflow-hidden rounded-full border-2 border-[#1f8f4f] shrink-0 lg:h-20 lg:w-20">
-                <Image
-                  src={getR2PublicUrl(merchant?.profilePhoto || merchant?.merchantProfile?.profilePhoto) || resolvedStoreImage}
-                  alt={merchant?.name || "Store"}
-                  width={80}
-                  height={80}
-                  className="h-full w-full object-cover"
-                  unoptimized
-                />
+              <div className="h-16 w-16 overflow-hidden rounded-full border-2 border-[#1f8f4f] shrink-0 lg:h-20 lg:w-20 bg-gray-100 flex items-center justify-center">
+                {resolvedProfilePhoto ? (
+                  <Image
+                    src={resolvedProfilePhoto}
+                    alt={merchant?.name || "Store"}
+                    width={80}
+                    height={80}
+                    className="h-full w-full object-cover"
+                    unoptimized
+                  />
+                ) : (
+                  <div className="flex h-full w-full items-center justify-center bg-[#e8f5e9] text-[#157a4f] text-2xl font-bold uppercase">
+                    {(merchant?.name || "S").charAt(0)}
+                  </div>
+                )}
               </div>
               <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold leading-tight lg:leading-none text-[#1f2329] min-w-0 flex-1">
                 {merchant?.name || "Store"}
@@ -420,6 +442,13 @@ function NearbyStoreContent() {
             )}
             <span className="font-semibold text-[#157a4f] bg-[#eef6ef] px-3 py-1 rounded-full">{categoryDisplay}</span>
 
+            {isStoreInactive && (
+              <span className="font-semibold text-[#b45309] bg-[#fef3c7] border border-[#fde68a] px-3 py-1 rounded-full flex items-center gap-1.5 shadow-sm">
+                <span className="w-2 h-2 rounded-full bg-[#f59e0b] animate-pulse"></span>
+                Presently Inactive
+              </span>
+            )}
+
             <div className="flex items-center gap-2">
               <span className="font-semibold text-[#f2b632]">★</span>
               <span>
@@ -434,14 +463,24 @@ function NearbyStoreContent() {
         <section className="mt-6 grid grid-cols-1 lg:grid-cols-[1.5fr_1fr] gap-6 w-full min-w-0 max-w-full">
           {/* Store Image */}
           <div className="overflow-hidden rounded-2xl border border-[#d8dce3] bg-white shadow-sm h-full flex min-w-0 w-full">
-            <div className="relative w-full h-full min-h-[260px] sm:min-h-[320px] lg:min-h-[384px]">
-              <Image
-                src={resolvedStoreImage}
-                alt={merchant?.name || "Store"}
-                fill
-                className="object-cover"
-                unoptimized
-              />
+            <div className="relative w-full h-full min-h-[260px] sm:min-h-[320px] lg:min-h-[384px] bg-[#f8fafc]">
+              {resolvedStoreImage ? (
+                <Image
+                  src={resolvedStoreImage}
+                  alt={merchant?.name || "Store"}
+                  fill
+                  className="object-cover"
+                  unoptimized
+                />
+              ) : (
+                <div className="flex h-full w-full min-h-[260px] flex-col items-center justify-center bg-gray-50 text-gray-400 p-6 text-center">
+                  <div className="w-16 h-16 rounded-full bg-gray-100 flex items-center justify-center mb-3 text-gray-400 font-bold text-2xl uppercase">
+                    {(merchant?.name || "S").charAt(0)}
+                  </div>
+                  <p className="text-base font-semibold text-gray-600">{merchant?.name || "Store"}</p>
+                  <p className="text-xs text-gray-400 mt-1">No storefront photo uploaded</p>
+                </div>
+              )}
             </div>
           </div>
 
@@ -554,7 +593,20 @@ function NearbyStoreContent() {
 
                 {/* Content Sections Container */}
                 <div className="mt-12 space-y-10">
-          
+                  {isStoreInactive ? (
+                    <section className="bg-white rounded-2xl sm:rounded-[32px] border border-[#fde68a] bg-gradient-to-br from-[#fffbeb] to-white p-6 sm:p-10 text-center shadow-sm">
+                      <div className="max-w-md mx-auto">
+                        <div className="w-12 h-12 rounded-full bg-[#fef3c7] text-[#d97706] flex items-center justify-center mx-auto mb-3">
+                          <ShoppingBag size={24} />
+                        </div>
+                        <h3 className="text-lg font-bold text-[#1f2329]">Catalog Temporarily Unavailable</h3>
+                        <p className="text-sm text-[#6b7280] mt-1.5 leading-relaxed">
+                          This store is presently inactive. Its products and offers are currently unavailable, but you can still contact or visit the store using the address and directions above.
+                        </p>
+                      </div>
+                    </section>
+                  ) : (
+                    <>
                   {/* Popular Services Section */}
                   {offers.length > 0 && (
                     <section className="bg-white rounded-2xl sm:rounded-[32px] border border-[#eef2f6] p-4 sm:p-6 lg:p-8 shadow-sm min-w-0 w-full">
@@ -724,14 +776,118 @@ function NearbyStoreContent() {
                       </div>
                     </section>
                   )}
-                </div>
 
-        {/* No Products/Offers */}
-        {products.length === 0 && offers.length === 0 && (
-          <section className="mt-12 bg-white rounded-2xl border border-[#d8dce3] p-8 text-center">
-            <p className="text-[#666] text-lg">No products or offers available at this store yet</p>
-          </section>
-        )}
+                  {/* No Products/Offers */}
+                  {products.length === 0 && offers.length === 0 && (
+                    <section className="bg-white rounded-2xl border border-[#d8dce3] p-8 text-center">
+                      <p className="text-[#666] text-lg">No products or offers available at this store yet</p>
+                    </section>
+                  )}
+
+                  {/* Reviews Section */}
+                  <section className="mt-8 bg-white rounded-2xl p-6 border border-[#d8dce3] shadow-sm">
+                    <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                      <div>
+                        <h2 className="text-2xl font-bold text-[#1f2329]">
+                          Customer Reviews
+                        </h2>
+                        <p className="mt-1 text-sm text-[#66707b]">
+                          Feedback and ratings from verified customers of {merchant?.name || "this store"}.
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-3 rounded-2xl border border-[#e8edf2] bg-[#fbfcfd] px-5 py-3">
+                        <span className="text-3xl font-bold text-[#1f2329]">
+                          {reviewStats.totalReviews ? reviewStats.averageRating.toFixed(1) : "0.0"}
+                        </span>
+                        <div>
+                          <div className="flex items-center gap-0.5">
+                            {[...Array(5)].map((_, i) => (
+                              <Star
+                                key={i}
+                                size={14}
+                                className={
+                                  i < Math.round(reviewStats.averageRating || 0)
+                                    ? "text-[#fbbf24]"
+                                    : "text-[#d6dbe2]"
+                                }
+                                fill={
+                                  i < Math.round(reviewStats.averageRating || 0)
+                                    ? "#fbbf24"
+                                    : "none"
+                                }
+                              />
+                            ))}
+                          </div>
+                          <p className="text-xs text-[#66707b] mt-0.5">
+                            {reviewStats.totalReviews} review{reviewStats.totalReviews === 1 ? "" : "s"}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className={`${storeReviews.length > 3 ? "border border-[#e5e7eb] rounded-xl overflow-hidden p-4" : ""}`}>
+                      <div className={`${storeReviews.length > 3 ? "max-h-[500px] overflow-y-auto" : ""} space-y-4`}>
+                        {loadingReviews ? (
+                          <div className="rounded-xl border border-[#e5e7eb] bg-[#fafafa] px-4 py-5 text-sm text-[#66707b]">
+                            Loading reviews...
+                          </div>
+                        ) : storeReviews.length ? (
+                          storeReviews.map((review) => (
+                            <div key={review._id} className="border-b pb-4 last:border-b-0 border-[#f0f2f5]">
+                              <div className="flex items-center justify-between mb-2 gap-3">
+                                <div className="flex items-center gap-3">
+                                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#e8f5e9] text-sm font-bold text-[#157a4f]">
+                                    {(review.userName || "C").slice(0, 1).toUpperCase()}
+                                  </div>
+                                  <div>
+                                    <p className="font-bold text-[#1f2329] text-sm leading-tight">
+                                      {review.userName || "Customer"}
+                                    </p>
+                                    {review.offerTitle && (
+                                      <p className="text-[11px] text-[#4a5fc1] font-medium mt-0.5">
+                                        Offer: {review.offerTitle}
+                                      </p>
+                                    )}
+                                  </div>
+                                </div>
+                                <p className="text-xs text-[#999]">
+                                  {review.createdAt
+                                    ? new Date(review.createdAt).toLocaleDateString("en-GB", {
+                                        day: "2-digit",
+                                        month: "short",
+                                        year: "numeric",
+                                      })
+                                    : "-"}
+                                </p>
+                              </div>
+                              <div className="flex gap-1 mb-2">
+                                {[...Array(5)].map((_, i) => (
+                                  <Star
+                                    key={i}
+                                    size={14}
+                                    className={
+                                      i < (review.rating || 0)
+                                        ? "text-[#fbbf24]"
+                                        : "text-[#d6dbe2]"
+                                    }
+                                    fill={i < (review.rating || 0) ? "#fbbf24" : "none"}
+                                  />
+                                ))}
+                              </div>
+                              <p className="text-sm text-[#5d6670] leading-relaxed">{review.content}</p>
+                            </div>
+                          ))
+                        ) : (
+                          <div className="rounded-xl border border-dashed border-[#d7dde5] bg-[#fafcfd] px-4 py-6 text-sm text-[#66707b] text-center">
+                            No reviews yet for this store.
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </section>
+                    </>
+                  )}
+                </div>
       </div>
 
       <Footer />

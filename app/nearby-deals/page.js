@@ -797,10 +797,13 @@ function NearbyDealsPageContent() {
         const typeMatched = selectedTypeLabels.some((typeLabel) => matchOfferType(row, typeLabel));
         if (!typeMatched) return false;
       }
+      if (row?.isExpired || row?.status === "expired") {
+        return false;
+      }
       const expiryCandidates = row?.endsAt || row?.expiresAt || row?.expiry || row?.expires_at || row?.endDate;
       if (expiryCandidates) {
         const ts = new Date(expiryCandidates).getTime();
-        if (!Number.isNaN(ts) && ts < Date.now() - 86400000) {
+        if (!Number.isNaN(ts) && ts <= Date.now()) {
           return false;
         }
       }
@@ -957,7 +960,7 @@ function NearbyDealsPageContent() {
   }
 
   return (
-    <main className="relative min-h-screen bg-transparent overflow-x-hidden">
+    <main className="relative min-h-screen bg-transparent overflow-x-clip">
       <Navbar />
       <div className="relative z-10 w-full">
         <CategoryBar
@@ -976,7 +979,7 @@ function NearbyDealsPageContent() {
         </button>
         <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[260px_1fr]">
           <aside
-            className={`${showMobileFilters ? "block" : "hidden"} max-h-[68vh] overflow-y-auto rounded-xl border border-gray-200 bg-white p-3 shadow-sm lg:sticky lg:top-28 lg:block lg:max-h-[calc(100vh-8rem)] lg:overflow-y-auto lg:p-4`}
+            className={`${showMobileFilters ? "block" : "hidden"} max-h-[68vh] overflow-y-auto rounded-xl border border-gray-200 bg-white p-3 shadow-sm lg:sticky lg:top-24 lg:self-start lg:block lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:p-4`}
           >
             <div className="mb-4 flex items-center justify-between lg:mb-5">
               <button className="inline-flex items-center gap-2 text-sm font-semibold text-gray-700">

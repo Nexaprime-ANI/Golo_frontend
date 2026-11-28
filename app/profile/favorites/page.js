@@ -120,6 +120,8 @@ export default function GolocalFavoritesPage() {
 
     if (activeTab === "deals") {
       list = list.filter(ad => ad._type === 'offer');
+    } else if (activeTab === "products") {
+      list = list.filter(ad => ad._type === 'product');
     }
 
     // Category / Offer Type Filter
@@ -175,6 +177,7 @@ export default function GolocalFavoritesPage() {
   };
 
   const getItemTag = (ad) => {
+    if (ad._type === 'product' || ad.promoTag === 'Product') return 'Product';
     if (ad.promoTag) return ad.promoTag;
     if (ad._type === 'offer') return 'Offer';
     if (ad.status === "active") return "Active";
@@ -185,7 +188,13 @@ export default function GolocalFavoritesPage() {
   };
 
   const getItemLink = (ad) => {
-    return `/nearby-deals/deal?offerId=${ad.adId || ad._id}`;
+    if (ad._type === 'product') {
+      return `/nearby-deals/product?id=${ad.productId || ad.adId || ad._id}`;
+    }
+    if (ad._type === 'offer') {
+      return `/nearby-deals/deal?offerId=${ad.adId || ad._id}`;
+    }
+    return `/product/${ad.adId || ad._id}`;
   };
 
   return (
@@ -202,7 +211,7 @@ export default function GolocalFavoritesPage() {
               </p>
             </div>
             <div className="hidden md:flex items-center gap-1 bg-[#f8f8f8] border border-[#e5e5e5] rounded-xl p-1">
-              {["all", "deals"].map((tab) => (
+              {["all", "deals", "products"].map((tab) => (
                 <button
                   key={tab}
                   onClick={() => setActiveTab(tab)}
@@ -212,7 +221,7 @@ export default function GolocalFavoritesPage() {
                       : "text-[#707070] hover:bg-gray-100"
                   }`}
                 >
-                  {tab === "all" ? "All" : "Deals"}
+                  {tab === "all" ? "All" : tab === "deals" ? "Deals" : "Products"}
                 </button>
               ))}
             </div>

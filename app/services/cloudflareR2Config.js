@@ -22,6 +22,11 @@ export function getR2PublicUrl(keyOrUrl) {
 
   let clean = String(keyOrUrl).trim();
 
+  // Data URLs or Blob URLs (e.g. base64 uploaded merchant images)
+  if (clean.startsWith('data:') || clean.startsWith('blob:')) {
+    return clean;
+  }
+
   // If already full remote URL (Cloudflare R2 CDN, Cloudinary, AWS S3, etc.)
   if (clean.startsWith('http://') || clean.startsWith('https://')) {
     // If it contains legacy localhost streaming proxy, unwrap the key

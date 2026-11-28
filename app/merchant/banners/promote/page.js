@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CalendarDays, ChevronLeft, Upload, User } from "lucide-react";
 import { useAuth } from "../../../context/AuthContext";
-import { submitBannerPromotionRequest } from "../../../lib/api/merchant";;
+import { submitBannerPromotionRequest, openRazorpayCheckout, payForBannerPromotion } from "../../../lib/api/merchant";
 import { searchLocations } from "../../../services/leafletService";
 import MerchantNavbar from "../../MerchantNavbar";
 import InappropriateImageModal from "../../../components/InappropriateImageModal";
@@ -228,13 +228,55 @@ export default function PromoteBannerPage() {
         recommendedSize: "1920 x 520 px",
       };
   
+      // Step 1: Submit banner request (Runs AI Image Moderation on backend first)
       const response = await submitBannerPromotionRequest(payload);
 
       if (response && response.success === false) {
         throw new Error(response.error || response.message || "Failed to submit banner.");
       }
 
-      setSubmitMessage("Banner approved! Redirecting to payments...");
+      const createdBanner = response?.data || response;
+      const bannerRequestId = createdBanner?.requestId || response?.requestId;
+
+      // Step 2: Open Razorpay checkout after successful moderation
+      const payAmount = Math.max(1, Math.round(Number(totalPrice || createdBanner?.totalPrice || 1)));
+
+      setSubmitMessage("Image verified! Opening secure Razorpay payment gateway...");
+
+      let paymentRef = `PAY_${Date.now()}`;
+      try {
+        const paymentResult = await openRazorpayCheckout({
+          amount: payAmount,
+          description: `Banner Promotion: ${bannerTitle}`,
+          notes: {
+            type: "banner",
+            bannerRequestId,
+            bannerTitle,
+            category: bannerCategory,
+          },
+          prefill: {
+            name: user?.name || user?.merchantProfile?.businessName || "",
+            email: user?.email || "",
+            contact: user?.phone || user?.merchantProfile?.phone || "",
+          },
+        });
+
+        paymentRef =
+          paymentResult?.verification?.payment?.razorpayPaymentId ||
+          paymentResult?.verification?.razorpayPaymentId ||
+          paymentResult?.paymentRecord?.razorpayPaymentId ||
+          paymentRef;
+      } catch (payErr) {
+        throw new Error(payErr?.message || "Payment checkout was cancelled or failed.");
+      }
+
+      // Step 3: Record payment and activate/approve banner
+      setSubmitMessage("Payment verified! Activating and publishing your banner...");
+      if (bannerRequestId) {
+        await payForBannerPromotion(bannerRequestId, paymentRef);
+      }
+
+      setSubmitMessage("Payment successful! Banner approved and published.");
       setBannerTitle("");
       setSelectedDates([]);
       setBannerPreview("");
@@ -575,16 +617,16 @@ export default function PromoteBannerPage() {
                   setIsConfirmModalOpen(true);
                 }}
                 disabled={submitting}
-                className="mt-6 h-10 w-full rounded-[8px] bg-[#2f9e58] disabled:bg-[#9fcfad] text-white text-[13px] font-semibold inline-flex items-center justify-center"
+                className="mt-6 h-10 w-full rounded-[8px] bg-[#2f9e58] disabled:bg-[#9fcfad] text-white text-[13px] font-semibold inline-flex items-center justify-center transition-colors hover:bg-[#258548]"
               >
-                {submitting ? "Submitting..." : "Submit Banner"}
+                {submitting ? "Processing..." : "Pay and Post Your Banner"}
               </button>
 
               {submitError ? <p className="mt-3 text-[11px] text-[#dc2626]">{submitError}</p> : null}
               {submitMessage ? <p className="mt-3 text-[11px] text-[#157a4f]">{submitMessage}</p> : null}
 
               <p className="mt-3 text-[11px] text-[#7a7a7a] leading-[1.45]">
-                Your banner will be instantly verified by AI. Once approved, you can proceed to payment immediately.
+                Your banner will be verified by AI for safety compliance before payment. Once verified and paid, your banner will be automatically approved and published.
               </p>
             </aside>
           </section>
@@ -611,9 +653,9 @@ export default function PromoteBannerPage() {
       {isConfirmModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
-            <h3 className="mb-4 text-xl font-bold text-gray-900">Confirm Your Submission</h3>
+            <h3 className="mb-4 text-xl font-bold text-gray-900">Confirm & Pay for Your Banner</h3>
             <p className="mb-4 text-sm text-gray-600 leading-relaxed">
-              Please check the uploaded banner and selected dates carefully. The dates cannot be changed once submitted, and the banner image can only be updated once during its active period. Ensure all information is accurate before proceeding.
+              Please check the uploaded banner and selected dates carefully. The dates cannot be changed once submitted. Once your banner passes automated AI moderation, you will complete the payment via Razorpay to activate it.
             </p>
             
             <label className="mb-6 flex items-start gap-3 cursor-pointer">
@@ -644,7 +686,7 @@ export default function PromoteBannerPage() {
                 disabled={!agreedToTerms}
                 className="flex-1 rounded-xl bg-[#2f9e58] py-3 text-sm font-semibold text-white disabled:bg-[#9fcfad] hover:bg-[#268047] transition-colors"
               >
-                OK
+                Proceed to Payment
               </button>
             </div>
           </div>

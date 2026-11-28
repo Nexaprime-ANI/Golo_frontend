@@ -890,9 +890,7 @@ export async function getHomepageRecommendations(params = {}) {
     if (params.lat) query.append("lat", params.lat);
     if (params.lng) query.append("lng", params.lng);
     
-    return apiClient(`/recommendations/homepage?${query.toString()}`, {
-        cache: 'no-store',
-    });
+    return apiClient(`/recommendations/homepage?${query.toString()}`);
 }
 
 const LOCAL_BACKEND_URL = API_ORIGIN_URL;
@@ -1060,6 +1058,13 @@ export async function getPublicMerchantStoreLocation(merchantId) {
 export async function getPublicMerchantReviewStats(merchantId) {
     if (!merchantId) return null;
     return apiClient(`/reviews/merchant/${merchantId}/public-stats`);
+}
+
+export async function getPublicMerchantReviews(merchantId, { page = 1, limit = 20 } = {}) {
+    if (!merchantId) return { success: false, data: { reviews: [], stats: { totalReviews: 0, averageRating: 0 } } };
+    return apiClient(`/reviews/merchant/${merchantId}/public?page=${page}&limit=${limit}`, {
+        cache: 'no-store',
+    });
 }
 
 export async function searchMerchants(query, { page = 1, limit = 10 } = {}) {

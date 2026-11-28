@@ -12,6 +12,7 @@ import {
   Share2,
   ShoppingCart,
   Tag,
+  AlertTriangle,
 } from "lucide-react";
 import Navbar from "../../components/Navbar";
 import Footer from "../../components/Footer";
@@ -342,18 +343,25 @@ function ProductDetailContent() {
     }
 
     const wishlistTargetId = product?._id || product?.productId || productId;
-    if (!wishlistTargetId) return;
+    if (!wishlistTargetId || isTogglingWishlist) return;
 
+    // Instant optimistic toggle for silky-smooth response
+    const prevWishlisted = isWishlisted;
+    const nextWishlisted = !prevWishlisted;
+    setIsWishlisted(nextWishlisted);
+    setAdWishlistCount((prev) => (prev === null ? null : nextWishlisted ? (prev || 0) + 1 : Math.max(0, (prev || 0) - 1)));
     setIsTogglingWishlist(true);
+
     try {
       const res = await toggleWishlist(wishlistTargetId);
-      if (res?.success) {
-        const added = !!res.data?.added;
-        setIsWishlisted(added);
-        setAdWishlistCount((prev) => (prev === null ? null : added ? (prev || 0) + 1 : Math.max(0, (prev || 0) - 1)));
+      if (res?.success && res.data?.added !== undefined) {
+        setIsWishlisted(!!res.data.added);
       }
     } catch (err) {
       console.error('Failed to toggle wishlist:', err);
+      // Revert on failure
+      setIsWishlisted(prevWishlisted);
+      setAdWishlistCount((prev) => (prev === null ? null : prevWishlisted ? (prev || 0) + 1 : Math.max(0, (prev || 0) - 1)));
     } finally {
       setIsTogglingWishlist(false);
     }
@@ -552,8 +560,16 @@ function ProductDetailContent() {
     return directProductRefs.includes(resolvedProductId);
   };
 
+  const isStoreInactive =
+    product?.isStoreInactive ||
+    product?.storeStatus === "presently_inactive" ||
+    merchant?.storeStatus === "presently_inactive" ||
+    merchant?.isStoreActive === false ||
+    merchant?.merchantProfile?.storeStatus === "presently_inactive" ||
+    merchant?.merchantProfile?.isStoreActive === false;
+
   const handleViewOffers = async () => {
-    if (!resolvedProductId || isOpeningOffer) return;
+    if (!resolvedProductId || isOpeningOffer || isStoreInactive) return;
 
     setIsOpeningOffer(true);
     try {
@@ -707,13 +723,24 @@ function ProductDetailContent() {
                   )}
                 </div>
 
+                {isStoreInactive && (
+                  <div className="mb-4 rounded-xl border border-[#fed7aa] bg-[#fff7ed] p-3 text-sm text-[#9a3412] flex items-center gap-2">
+                    <AlertTriangle size={18} className="text-[#ea580c] shrink-0" />
+                    <span>This store is presently inactive. Products and offers are temporarily unavailable.</span>
+                  </div>
+                )}
+
                 <button
-                  className="w-full h-12 bg-[#157a4f] text-white rounded-lg font-bold text-lg transition-all hover:bg-[#0f6a42] flex items-center justify-center gap-2"
+                  className="w-full h-12 bg-[#157a4f] text-white rounded-lg font-bold text-lg transition-all hover:bg-[#0f6a42] disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                   onClick={handleViewOffers}
-                  disabled={isOpeningOffer}
+                  disabled={isOpeningOffer || isStoreInactive}
                 >
                   <ShoppingCart size={20} />
-                  {isOpeningOffer ? "Opening Offers..." : "View Offers"}
+                  {isStoreInactive
+                    ? "Store Presently Inactive"
+                    : isOpeningOffer
+                    ? "Opening Offers..."
+                    : "View Offers"}
                 </button>
 
                 <p className="text-xs text-[#666] text-center mt-2">

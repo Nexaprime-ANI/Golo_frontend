@@ -329,6 +329,23 @@ function NavbarContent({
 
   useEffect(() => {
     if (urlLocation) return;
+    try {
+      const stored = localStorage.getItem(CURRENT_LOCATION_STORAGE_KEY);
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        const oneHour = 60 * 60 * 1000;
+        if (
+          parsed &&
+          parsed.label &&
+          parsed.label !== "Current Location" &&
+          parsed.updatedAt &&
+          Date.now() - parsed.updatedAt < oneHour
+        ) {
+          return; // Use valid cached location, avoid background network/GPS lag on initial load
+        }
+      }
+    } catch (e) {}
+
     const cleanup = detectLiveLocation(false);
     return cleanup;
   }, [urlLocation, detectLiveLocation]);
@@ -1637,7 +1654,16 @@ function NavbarContent({
                                 
                                 let targetUrl = '/profile/notifications';
                                 
-                                if (notif.targetUrl) {
+                                const isLoyaltyNotif =
+                                  notif.type === 'loyalty' ||
+                                  notif.type === 'loyalty_points' ||
+                                  (typeof notif.type === 'string' && notif.type.toLowerCase().includes('loyalty')) ||
+                                  (typeof notif.title === 'string' && /loyalty|points/i.test(notif.title)) ||
+                                  (typeof notif.message === 'string' && /loyalty/i.test(notif.message));
+
+                                if (isLoyaltyNotif) {
+                                  targetUrl = '/profile?openLoyaltyHistory=true';
+                                } else if (notif.targetUrl) {
                                   targetUrl = notif.targetUrl;
                                 } else if (notif.type === 'item_available') {
                                   if (notif.productId) {

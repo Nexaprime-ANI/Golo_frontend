@@ -67,26 +67,53 @@ const SORT_OPTIONS = [
     { label: "Price: High to Low", value: "price_desc" },
 ];
 
-const normalizeSubFilter = (value) => {
+const normalizeListingType = (value) => {
     if (!value) return "";
     const lowered = String(value).trim().toLowerCase();
-    if (lowered === "buy") return "sell";
+    if (["buy", "sell", "sale", "for sale", "purchase"].includes(lowered)) {
+        return "sell";
+    }
+    if (["rent", "rental", "to rent", "lease"].includes(lowered)) {
+        return "rent";
+    }
     return lowered;
 };
 
 const getAdListingType = (ad) => {
     const candidates = [
+        ad?.subCategory,
+        ad?.sub_category,
         ad?.categorySpecificData?.listingType,
+        ad?.categorySpecificData?.subCategory,
         ad?.categorySpecificData?.type,
+        ad?.categorySpecificData?.tributeType,
         ad?.propertyData?.listingType,
+        ad?.propertyData?.subCategory,
         ad?.vehicleData?.listingType,
+        ad?.vehicleData?.subCategory,
         ad?.vehicleData?.type,
         ad?.listingType,
         ad?.type,
     ];
 
-    const found = candidates.find((item) => typeof item === "string" && item.trim().length > 0);
-    return found ? found.trim().toLowerCase() : "";
+    for (const item of candidates) {
+        if (typeof item === "string" && item.trim().length > 0) {
+            const normalized = normalizeListingType(item);
+            if (normalized) return normalized;
+        }
+    }
+
+    if (String(ad?.category || "").toLowerCase() === "property") {
+        if (ad?.propertyData?.rent || ad?.categorySpecificData?.rent) return "rent";
+        if (ad?.propertyData?.askingPrice || ad?.categorySpecificData?.askingPrice || ad?.categorySpecificData?.bhk) return "sell";
+    }
+
+    if (String(ad?.category || "").toLowerCase() === "vehicle") {
+        if (ad?.vehicleData?.rentAmount || ad?.categorySpecificData?.rentAmount) return "rent";
+        if (ad?.vehicleData?.price || ad?.categorySpecificData?.price) return "sell";
+    }
+
+    return "";
 };
 
 const BIG_CARD_LAYOUT = {
@@ -253,6 +280,7 @@ function CategoryPageContent() {
                         limit: shouldApplySubFilter ? 300 : LIMIT,
                         sortBy,
                         sortOrder,
+                        sub: subFromUrl,
                     });
                     if (fallbackRes?.success && (fallbackRes.data?.ads?.length || fallbackRes.data?.length)) {
                         response = fallbackRes;
@@ -265,6 +293,7 @@ function CategoryPageContent() {
                     limit: shouldApplySubFilter ? 300 : LIMIT,
                     sortBy,
                     sortOrder,
+                    sub: subFromUrl,
                 });
             }
 
@@ -298,7 +327,7 @@ function CategoryPageContent() {
         setPage(1);
     };
 
-    const subFilter = normalizeSubFilter(subFromUrl);
+    const subFilter = normalizeListingType(subFromUrl);
     const filteredAds = subFilter
         ? ads.filter((ad) => getAdListingType(ad) === subFilter)
         : ads;

@@ -10,6 +10,13 @@ import { getActiveHomepageBanners } from "../lib/api/merchant";;
 
 const MAX_SLIDES = 10;
 
+const DEFAULT_PLATFORM_BANNERS = [
+  { url: "/images/platform-banners/platform_banner_1.png", href: null, isFallback: true, id: "fallback_0" },
+  { url: "/images/platform-banners/platform_banner_2.png", href: null, isFallback: true, id: "fallback_1" },
+  { url: "/images/platform-banners/platform_banner_3.jpg", href: null, isFallback: true, id: "fallback_2" },
+  { url: "/images/platform-banners/platform_banner_4.png", href: null, isFallback: true, id: "fallback_3" },
+];
+
 function isRemoteUrl(url) {
   const normalized = String(url || "").trim();
   if (!normalized) return false;
@@ -78,10 +85,10 @@ function getBannerDisplayStatus(item) {
 }
 
 export default function Hero() {
-  const [slides, setSlides] = useState([]);
+  const [slides, setSlides] = useState(DEFAULT_PLATFORM_BANNERS);
   const [current, setCurrent] = useState(0);
   const [isHovered, setIsHovered] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const failedUrlsRef = useRef(new Set());
 
   const searchParams = useSearchParams();
@@ -92,7 +99,7 @@ export default function Hero() {
 
     async function loadHomepageBanners() {
       try {
-        if (isMounted) {
+        if (isMounted && slides.length === 0) {
           setLoading(true);
         }
 
@@ -386,6 +393,7 @@ export default function Hero() {
                         alt={`Slide ${index + 1}`}
                         className={imageClassName}
                         loading={index === 0 ? "eager" : "lazy"}
+                        fetchPriority={index === 0 ? "high" : "auto"}
                         referrerPolicy="no-referrer"
                         onError={() => handleImageError(slide.url)}
                       />
@@ -410,6 +418,7 @@ export default function Hero() {
                         alt={`Slide ${index + 1}`}
                         className={imageClassName}
                         loading={index === 0 ? "eager" : "lazy"}
+                        fetchPriority={index === 0 ? "high" : "auto"}
                         referrerPolicy="no-referrer"
                         onError={() => handleImageError(slide.url)}
                       />
