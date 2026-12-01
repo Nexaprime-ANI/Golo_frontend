@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 import {
   User,
   Bell,
@@ -13,6 +13,7 @@ import {
   Settings,
   FileText,
   Gift,
+  Globe,
   Menu,
   LayoutDashboard,
   ShoppingBag,
@@ -22,9 +23,11 @@ import {
   Image as ImageIcon,
   BarChart3,
 } from "lucide-react";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, createContext, useContext } from "react";
 import { useAuth } from "../context/AuthContext";
 import { getNotifications, markNotificationRead, markAllNotificationsRead } from "../lib/api/user";
+
+export const MerchantNavbarContext = createContext(false);
 
 const navItems = [
   { key: "dashboard", label: "Overview", href: "/merchant/dashboard", icon: LayoutDashboard },
@@ -37,8 +40,16 @@ const navItems = [
   { key: "upgrade", label: "Upgrade", href: "/merchant/upgrade", icon: Crown },
 ];
 
-export default function MerchantNavbar({ activeKey = "dashboard" }) {
+export default function MerchantNavbar({ activeKey, isLayoutNavbar = false }) {
   const router = useRouter();
+  const pathname = usePathname();
+  const isInsideLayout = useContext(MerchantNavbarContext);
+
+  // If a shared navbar is already rendered by MerchantLayout, do not render a duplicate
+  if (!isLayoutNavbar && isInsideLayout) {
+    return null;
+  }
+
   const { user, logout } = useAuth();
   const [unreadCount, setUnreadCount] = useState(0);
   const [showNotifDropdown, setShowNotifDropdown] = useState(false);
@@ -48,6 +59,22 @@ export default function MerchantNavbar({ activeKey = "dashboard" }) {
   const notifDropdownRef = useRef(null);
   const profileDropdownRef = useRef(null);
   const headerRef = useRef(null);
+
+  const getActiveKey = () => {
+    if (activeKey) return activeKey;
+    const currentPath = (pathname || "").replace(/\/$/, "");
+    if (!currentPath || currentPath === "/merchant/dashboard") return "dashboard";
+    if (currentPath.startsWith("/merchant/orders")) return "orders";
+    if (currentPath.startsWith("/merchant/products") || currentPath.startsWith("/merchant/add-new-listing")) return "products";
+    if (currentPath.startsWith("/merchant/offers")) return "offers";
+    if (currentPath.startsWith("/merchant/redeem")) return "redeem";
+    if (currentPath.startsWith("/merchant/banners")) return "banners";
+    if (currentPath.startsWith("/merchant/analytics")) return "analytics";
+    if (currentPath.startsWith("/merchant/upgrade")) return "upgrade";
+    return "";
+  };
+
+  const currentActiveKey = getActiveKey();
 
   const fetchNotifications = async () => {
     try {
@@ -162,7 +189,7 @@ export default function MerchantNavbar({ activeKey = "dashboard" }) {
         <div className="flex items-center gap-2 sm:gap-3 lg:gap-6 xl:gap-8 text-[12px] font-semibold text-[#5a4514]">
           <nav className="hidden lg:flex items-center gap-5 xl:gap-7 whitespace-nowrap">
             {navItems.map((item) => {
-              const isActive = item.key === activeKey;
+              const isActive = item.key === currentActiveKey;
 
               return (
                 <button
@@ -299,6 +326,13 @@ export default function MerchantNavbar({ activeKey = "dashboard" }) {
                 </button>
                 <button
                   type="button"
+                  onClick={() => handleNavigate("/merchant/mini-website")}
+                  className="flex w-full items-center gap-3 px-4 py-2.5 text-left transition hover:bg-[#f8f8f8] text-[#111]"
+                >
+                  <Globe size={15} /> My Mini Website
+                </button>
+                <button
+                  type="button"
                   onClick={() => handleNavigate("/merchant/profile?tab=loyalty")}
                   className="flex w-full items-center gap-3 px-4 py-2.5 text-left transition hover:bg-[#f8f8f8] text-[#111]"
                 >
@@ -363,7 +397,7 @@ export default function MerchantNavbar({ activeKey = "dashboard" }) {
         <div className="lg:hidden border-t border-[#d49b22]/60 bg-white shadow-xl">
           <div className="px-4 py-3 grid grid-cols-2 gap-2">
             {navItems.map((item) => {
-              const isActive = item.key === activeKey;
+              const isActive = item.key === currentActiveKey;
               const Icon = item.icon;
               return (
                 <button
@@ -382,13 +416,20 @@ export default function MerchantNavbar({ activeKey = "dashboard" }) {
               );
             })}
           </div>
-          <div className="border-t border-gray-100 px-4 py-2.5 flex items-center justify-between text-[12px] font-semibold text-[#4b5563]">
+          <div className="border-t border-gray-100 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[12px] font-semibold text-[#4b5563]">
             <button
               type="button"
               onClick={() => handleNavigate("/merchant/profile")}
               className="flex items-center gap-1.5 py-1 hover:text-[#157a4f]"
             >
               <User size={14} /> Account & Profile
+            </button>
+            <button
+              type="button"
+              onClick={() => handleNavigate("/merchant/mini-website")}
+              className="flex items-center gap-1.5 py-1 text-[#157a4f] hover:underline"
+            >
+              <Globe size={14} /> My Mini Website
             </button>
             <button
               type="button"
