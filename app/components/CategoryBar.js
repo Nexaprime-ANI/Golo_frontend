@@ -363,8 +363,8 @@ function CategoryBarContent({ variant = "choja", preferredCategories = [] }) {
     cursor: "pointer",
     flex: isMobile ? "0 0 70px" : "1 1 0",
     width: isMobile ? "70px" : "auto",
-    minWidth: isMobile ? "70px" : "92px",
-    maxWidth: isMobile ? "70px" : "120px",
+    minWidth: isMobile ? "70px" : 0,
+    maxWidth: isMobile ? "70px" : "none",
     flexShrink: isMobile ? 0 : 1,
     padding: pillPadding,
     boxSizing: "border-box",
@@ -400,15 +400,15 @@ function CategoryBarContent({ variant = "choja", preferredCategories = [] }) {
         }}
       >
         <div
-          className="golo-category-shell mx-auto w-full max-w-[1400px]"
+          className="golo-category-shell w-full"
           style={{
-            margin: "0 auto",
+            margin: 0,
             width: "100%",
-            maxWidth: "1400px",
+            maxWidth: "none",
             display: "flex",
             alignItems: "flex-start",
-            justifyContent: "center",
-            padding: `${shellPaddingY} 24px`,
+            justifyContent: "flex-start",
+            padding: `${shellPaddingY} 32px`,
             boxSizing: "border-box",
           }}
         >
@@ -440,6 +440,7 @@ function CategoryBarContent({ variant = "choja", preferredCategories = [] }) {
               const pillInner = (
                 <>
                   <span
+                    className="golo-cat-icon"
                     style={{
                       width: iconSize,
                       height: iconSize,
@@ -548,6 +549,7 @@ function CategoryBarContent({ variant = "choja", preferredCategories = [] }) {
               style={pillBaseStyle}
             >
               <span
+                className="golo-cat-icon"
                 style={{
                   width: iconSize,
                   height: iconSize,
