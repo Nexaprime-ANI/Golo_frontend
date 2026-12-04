@@ -384,9 +384,10 @@ function CategoryBarContent({ variant = "choja", preferredCategories = [] }) {
           instead of stacking on top of it. */}
       <div
         ref={wrapperRef}
-        className="border-0 shadow-none"
+        className="border-0 shadow-none md:px-8"
         style={{
           width: "100%",
+          boxSizing: "border-box",
           background: "transparent",
           position: "relative",
           zIndex: 10,
@@ -400,15 +401,15 @@ function CategoryBarContent({ variant = "choja", preferredCategories = [] }) {
         }}
       >
         <div
-          className="golo-category-shell w-full"
+          className="golo-category-shell mx-auto w-full max-w-[1280px]"
           style={{
-            margin: 0,
+            margin: "0 auto",
             width: "100%",
-            maxWidth: "none",
+            maxWidth: "1280px",
             display: "flex",
             alignItems: "flex-start",
             justifyContent: "flex-start",
-            padding: `${shellPaddingY} 32px`,
+            padding: isMobile ? `${shellPaddingY} 12px` : `${shellPaddingY} 0`,
             boxSizing: "border-box",
           }}
         >
@@ -540,7 +541,7 @@ function CategoryBarContent({ variant = "choja", preferredCategories = [] }) {
                 </Link>
               );
             })}
-            
+
             {/* SEE ALL — static, always visible on the right */}
             <button
               onClick={() => setShowAllModal(true)}
@@ -563,15 +564,15 @@ function CategoryBarContent({ variant = "choja", preferredCategories = [] }) {
               >
                 <Grid size={iconGlyphSize} />
               </span>
-              <span 
+              <span
                 className="golo-cat-label"
-                style={{ 
+                style={{
                   display: "block",
                   whiteSpace: "nowrap",
                   overflow: "hidden",
                   textOverflow: "ellipsis",
-                  fontSize: isMobile ? "11px" : "12.5px", 
-                  fontWeight: 700, 
+                  fontSize: isMobile ? "11px" : "12.5px",
+                  fontWeight: 700,
                   color: "#1f2933",
                   textAlign: "center",
                   lineHeight: 1.2,
