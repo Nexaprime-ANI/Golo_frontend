@@ -1325,7 +1325,7 @@ function NavbarContent({
           marginBottom: -2,
         }}
       >
-        <div className="w-full h-[52px] md:h-[60px] flex items-center justify-between gap-3">
+        <div className="mx-auto w-full max-w-[1280px] h-[52px] md:h-[60px] flex items-center justify-between gap-3">
           {/* MOBILE TOP LEFT: App Icon Circle */}
           <Link
             href="/"
@@ -2248,8 +2248,8 @@ export default function Navbar(props) {
   return (
     <Suspense
       fallback={
-        <header className="theme-footer shadow-sm sticky top-0 z-[9999] border-b border-gray-200 h-16">
-          <div className="w-full px-4 md:px-8 h-16 bg-gray-50 animate-pulse" />
+        <header className="theme-footer shadow-sm sticky top-0 z-[9999] border-b border-gray-200 px-4 md:px-8 h-16">
+          <div className="mx-auto w-full max-w-[1280px] h-16 bg-gray-50 animate-pulse" />
         </header>
       }
     >

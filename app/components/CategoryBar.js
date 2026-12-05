@@ -363,8 +363,8 @@ function CategoryBarContent({ variant = "choja", preferredCategories = [] }) {
     cursor: "pointer",
     flex: isMobile ? "0 0 70px" : "1 1 0",
     width: isMobile ? "70px" : "auto",
-    minWidth: isMobile ? "70px" : "92px",
-    maxWidth: isMobile ? "70px" : "120px",
+    minWidth: isMobile ? "70px" : 0,
+    maxWidth: isMobile ? "70px" : "none",
     flexShrink: isMobile ? 0 : 1,
     padding: pillPadding,
     boxSizing: "border-box",
@@ -384,9 +384,10 @@ function CategoryBarContent({ variant = "choja", preferredCategories = [] }) {
           instead of stacking on top of it. */}
       <div
         ref={wrapperRef}
-        className="border-0 shadow-none"
+        className="border-0 shadow-none md:px-8"
         style={{
           width: "100%",
+          boxSizing: "border-box",
           background: "transparent",
           position: "relative",
           zIndex: 10,
@@ -400,15 +401,15 @@ function CategoryBarContent({ variant = "choja", preferredCategories = [] }) {
         }}
       >
         <div
-          className="golo-category-shell mx-auto w-full max-w-[1400px]"
+          className="golo-category-shell mx-auto w-full max-w-[1280px]"
           style={{
             margin: "0 auto",
             width: "100%",
-            maxWidth: "1400px",
+            maxWidth: "1280px",
             display: "flex",
             alignItems: "flex-start",
-            justifyContent: "center",
-            padding: `${shellPaddingY} 24px`,
+            justifyContent: "flex-start",
+            padding: isMobile ? `${shellPaddingY} 12px` : `${shellPaddingY} 0`,
             boxSizing: "border-box",
           }}
         >
@@ -440,6 +441,7 @@ function CategoryBarContent({ variant = "choja", preferredCategories = [] }) {
               const pillInner = (
                 <>
                   <span
+                    className="golo-cat-icon"
                     style={{
                       width: iconSize,
                       height: iconSize,
@@ -539,7 +541,7 @@ function CategoryBarContent({ variant = "choja", preferredCategories = [] }) {
                 </Link>
               );
             })}
-            
+
             {/* SEE ALL — static, always visible on the right */}
             <button
               onClick={() => setShowAllModal(true)}
@@ -548,6 +550,7 @@ function CategoryBarContent({ variant = "choja", preferredCategories = [] }) {
               style={pillBaseStyle}
             >
               <span
+                className="golo-cat-icon"
                 style={{
                   width: iconSize,
                   height: iconSize,
@@ -561,15 +564,15 @@ function CategoryBarContent({ variant = "choja", preferredCategories = [] }) {
               >
                 <Grid size={iconGlyphSize} />
               </span>
-              <span 
+              <span
                 className="golo-cat-label"
-                style={{ 
+                style={{
                   display: "block",
                   whiteSpace: "nowrap",
                   overflow: "hidden",
                   textOverflow: "ellipsis",
-                  fontSize: isMobile ? "11px" : "12.5px", 
-                  fontWeight: 700, 
+                  fontSize: isMobile ? "11px" : "12.5px",
+                  fontWeight: 700,
                   color: "#1f2933",
                   textAlign: "center",
                   lineHeight: 1.2,
