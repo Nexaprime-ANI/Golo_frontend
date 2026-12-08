@@ -47,7 +47,7 @@ export default function MerchantReferralsPage() {
 
   const [referralLink, setReferralLink] = useState("");
 
-  const referralCode = referralData?.referralCode || user?.referralCode || "GOLO2026";
+  const referralCode = referralData?.referralCode || user?.referralCode || "AJUBAJU2026";
 
   // Set the referral link only on client side to avoid SSR hydration mismatch
   useEffect(() => {

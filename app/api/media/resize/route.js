@@ -155,7 +155,7 @@ export async function GET(request) {
           // Remote URL (Cloudflare R2, Cloudinary, S3, etc.)
           const res = await fetch(imageUrl, {
             headers: {
-              'User-Agent': 'GOLO-Sharp-Mediator/1.0',
+              'User-Agent': 'AjuBaju-Sharp-Mediator/1.0',
             },
           });
 
