@@ -9,8 +9,15 @@ import { Instagram, Facebook, Youtube, Link as LinkIcon, Plus, X } from "lucide-
 export default function Step3SocialMedia({
   formData,
   onChange,
+  selectedTemplate = null,
   errors = {},
 }) {
+  const templateId = selectedTemplate?.id || "template1";
+  const isTemplate2 = templateId === "template2";
+  const isTemplate3 = templateId === "template3";
+  const isTemplate4 = templateId === "template4";
+  const isTemplate5 = templateId === "template5";
+  const isTemplate6 = templateId === "template6";
   const social = formData.socialMedia || {
     instagram: "",
     facebook: "",
@@ -96,7 +103,19 @@ export default function Step3SocialMedia({
                 type="text"
                 value={social.instagram || ""}
                 onChange={(e) => updateField("instagram", e.target.value)}
-                placeholder="instagram.com/mahalakshmichembers"
+                placeholder={
+                  isTemplate6
+                    ? "instagram.com/sandandsagabakery"
+                    : isTemplate5
+                    ? "instagram.com/sandandsaga"
+                    : isTemplate4
+                    ? "instagram.com/cleanhome"
+                    : isTemplate3
+                    ? "instagram.com/auraestates"
+                    : isTemplate2
+                    ? "instagram.com/aurastudio"
+                    : "instagram.com/mahalakshmichembers"
+                }
                 className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-gray-200 text-sm text-gray-900 placeholder:text-gray-400 bg-white focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-50 transition-all"
               />
             </div>
@@ -115,7 +134,19 @@ export default function Step3SocialMedia({
                 type="text"
                 value={social.facebook || ""}
                 onChange={(e) => updateField("facebook", e.target.value)}
-                placeholder="facebook.com/mahalakshmichembers"
+                placeholder={
+                  isTemplate6
+                    ? "facebook.com/sandandsagabakery"
+                    : isTemplate5
+                    ? "facebook.com/sandandsaga"
+                    : isTemplate4
+                    ? "facebook.com/cleanhome"
+                    : isTemplate3
+                    ? "facebook.com/auraestates"
+                    : isTemplate2
+                    ? "facebook.com/aurastudio"
+                    : "facebook.com/mahalakshmichembers"
+                }
                 className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-gray-200 text-sm text-gray-900 placeholder:text-gray-400 bg-white focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-50 transition-all"
               />
             </div>

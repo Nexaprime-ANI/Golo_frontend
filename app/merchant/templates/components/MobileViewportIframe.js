@@ -94,8 +94,14 @@ export default function MobileViewportIframe({
               word-break: break-word !important;
               overflow-wrap: break-word !important;
             }
-            img, svg, video, canvas {
+            svg, video, canvas {
               max-width: 100% !important;
+              height: auto !important;
+            }
+            img {
+              max-width: 100% !important;
+            }
+            img:not([class*="h-"]):not(.object-cover):not(.object-contain) {
               height: auto !important;
             }
           `;

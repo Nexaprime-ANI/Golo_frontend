@@ -19,12 +19,15 @@ import {
   ArrowRight,
   FileText,
   BadgeCheck,
+  SlidersHorizontal,
 } from "lucide-react";
 
 import MerchantNavbar from "../../MerchantNavbar";
 import MerchantFooter from "../../MerchantFooter";
-
-const DRAFT_KEY = "mini_website_form_draft_v1";
+import {
+  getTemplateFormDefaults,
+  loadTemplateDraft,
+} from "../../templates/utils/templateBrandingDefaults";
 
 function StorefrontLiveContent() {
   const router = useRouter();
@@ -39,14 +42,16 @@ function StorefrontLiveContent() {
   useEffect(() => {
     if (typeof window !== "undefined") {
       try {
-        const raw = localStorage.getItem(DRAFT_KEY);
-        if (raw) setFormData(JSON.parse(raw));
-
         const storedTemplate = localStorage.getItem("selected_template");
-        if (storedTemplate) setSelectedTemplate(JSON.parse(storedTemplate));
+        const parsedTemplate = storedTemplate ? JSON.parse(storedTemplate) : null;
+        if (parsedTemplate) setSelectedTemplate(parsedTemplate);
+
+        const activeId = searchParams.get("template") || parsedTemplate?.id || "template1";
+        const draft = loadTemplateDraft(activeId);
+        setFormData(draft || getTemplateFormDefaults(activeId));
       } catch (e) {}
     }
-  }, []);
+  }, [searchParams]);
 
   const merchantName = formData?.businessName || "Mahalakshmi Chambers";
   const category = formData?.businessCategory || "Stationery & Gifts";
@@ -54,7 +59,7 @@ function StorefrontLiveContent() {
   const liveUrl =
     formData?.domainType === "custom" && formData?.customDomain
       ? `https://${formData.customDomain}`
-      : `https://${rawSubdomain}.ajubaju.com`;
+      : `https://ajubaju.co.in/${rawSubdomain}`;
 
   const handleCopyUrl = () => {
     if (typeof navigator !== "undefined") {
@@ -75,17 +80,26 @@ function StorefrontLiveContent() {
     setTimeout(() => setSharedToast(false), 2500);
   };
 
+  const activeTemplateId = selectedTemplate?.id || templateIdParam;
+  const isTemplate6 = activeTemplateId === "template6";
+
   const handleOpenLivePreview = () => {
     // Navigates to the merchant's live rendered template view
     router.push(
-      `/merchant/mini-website/preview?template=${selectedTemplate?.id || templateIdParam}&live=true`
+      `/merchant/mini-website/preview?template=${activeTemplateId}&live=true`
+    );
+  };
+
+  const handleOpenAdminPanel = () => {
+    router.push(
+      `/merchant/mini-website/preview?template=${activeTemplateId}&view=admin&live=true`
     );
   };
 
   return (
     <div className="min-h-screen bg-[#f8fafc] text-gray-900 font-sans flex flex-col justify-between selection:bg-[#0e623b] selection:text-white">
       {/* 1. Global Navigation */}
-      <MerchantNavbar activeKey="dashboard" />
+      <MerchantNavbar isLayoutNavbar={false} />
 
       {/* 2. Top Header Bar */}
       <div className="w-full bg-white border-b border-gray-200/90 shadow-2xs">
@@ -153,6 +167,26 @@ function StorefrontLiveContent() {
                   </button>
                 </div>
               </div>
+
+              {isTemplate6 && (
+                <div className="space-y-1">
+                  <span className="text-[10px] font-bold text-[#9a700f] uppercase tracking-wider flex items-center gap-1">
+                    <SlidersHorizontal size={11} /> Dedicated Store Admin Panel URL
+                  </span>
+                  <div className="flex items-center justify-between p-2.5 rounded-xl bg-amber-50/70 border border-amber-200/90 text-xs">
+                    <span className="font-mono font-semibold text-[#1f284c] truncate mr-2">
+                      {liveUrl}/admin
+                    </span>
+                    <button
+                      type="button"
+                      onClick={handleOpenAdminPanel}
+                      className="text-[11px] font-bold text-[#1f284c] hover:underline shrink-0 cursor-pointer"
+                    >
+                      Launch
+                    </button>
+                  </div>
+                </div>
+              )}
 
               {/* Feature Pills */}
               <div className="grid grid-cols-2 gap-2 text-xs">
@@ -274,7 +308,7 @@ function StorefrontLiveContent() {
               </div>
 
               {/* Action Buttons */}
-              <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+              <div className="flex flex-col sm:flex-row flex-wrap items-center justify-center gap-3 pt-2">
                 <button
                   type="button"
                   onClick={handleOpenLivePreview}
@@ -283,6 +317,17 @@ function StorefrontLiveContent() {
                   <span>View Live Mini Website</span>
                   <ExternalLink size={15} />
                 </button>
+
+                {isTemplate6 && (
+                  <button
+                    type="button"
+                    onClick={handleOpenAdminPanel}
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-[#1f284c] hover:bg-[#161e3a] text-white text-xs sm:text-sm font-bold shadow-md transition-all cursor-pointer"
+                  >
+                    <SlidersHorizontal size={15} className="text-[#d4a329]" />
+                    <span>Open Store Admin Panel</span>
+                  </button>
+                )}
 
                 <Link
                   href="/merchant/dashboard"
@@ -436,7 +481,7 @@ function StorefrontLiveContent() {
               </div>
 
               <div className="pt-2 text-[11px] text-gray-400">
-                ⓘ Processing Fee ₹824 previously verified (Tax Invoice #INV-84920). All cloud nodes initialized without pending balances.
+                ⓘ Processing Fee ₹589 previously verified (Tax Invoice #INV-84920). All cloud nodes initialized without pending balances.
               </div>
             </div>
           </div>

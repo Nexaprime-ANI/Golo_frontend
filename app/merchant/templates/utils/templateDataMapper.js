@@ -3,9 +3,19 @@
  * Converts raw 6-step Business Form data into the exact native schema
  * required by the website templates without modifying their core data contracts.
  */
+import {
+  getTemplateBrandingDefaults,
+  getTemplateCustomizationDefaults,
+} from "./templateBrandingDefaults";
 
 export function mapFormDataToTemplateSchema(formData, templateId = "template1", defaults = {}) {
   if (!formData) return defaults;
+  if (formData._templateId && formData._templateId !== templateId) {
+    return defaults;
+  }
+
+  const templateDefaults = getTemplateBrandingDefaults(templateId);
+  const customDefaults = getTemplateCustomizationDefaults(templateId);
 
   // 1. Business & Store Identification
   const storeName =
@@ -79,14 +89,64 @@ export function mapFormDataToTemplateSchema(formData, templateId = "template1", 
 
   const bannerUrl = formData.bannerCleared
     ? null
-    : formData.bannerUrl ||
-      formData.businessImages?.[0]?.url ||
-      defaults.bannerUrl ||
-      null;
+    : formData.bannerUrl || defaults.bannerUrl || null;
 
   const businessImages = Array.isArray(formData.businessImages) && formData.businessImages.length > 0
     ? formData.businessImages.filter((img) => img && (img.url || img.src))
     : defaults.businessImages || [];
+
+  const hasCustomBusinessImages = businessImages.some((img) => img?.isCustom);
+
+  const rawGalleryList = Array.isArray(formData.galleryImages)
+    ? formData.galleryImages.filter((img) => img && (img.url || img.src))
+    : null;
+  const isGalleryCustomized = Boolean(
+    formData.galleryImagesCustomized ||
+      (rawGalleryList &&
+        (rawGalleryList.some((img) => img?.isCustom) ||
+          (Array.isArray(templateDefaults.galleryImages) &&
+            rawGalleryList.length !== templateDefaults.galleryImages.length)))
+  );
+
+  const galleryImages = isGalleryCustomized
+    ? rawGalleryList || []
+    : hasCustomBusinessImages
+    ? businessImages
+    : rawGalleryList && rawGalleryList.length > 0
+    ? rawGalleryList
+    : Array.isArray(defaults.galleryImages) && defaults.galleryImages.length > 0
+    ? defaults.galleryImages
+    : businessImages;
+
+  const rawStoryList = Array.isArray(formData.storyImages)
+    ? formData.storyImages.filter((img) => img && (img.url || img.src))
+    : null;
+  const isStoryCustomized = Boolean(
+    formData.storyImagesCustomized ||
+      (rawStoryList &&
+        (rawStoryList.some((img) => img?.isCustom) ||
+          (Array.isArray(templateDefaults.storyImages) &&
+            rawStoryList.length !== templateDefaults.storyImages.length)))
+  );
+
+  const storyImages = isStoryCustomized
+    ? rawStoryList || []
+    : hasCustomBusinessImages
+    ? businessImages.slice(0, 4)
+    : rawStoryList && rawStoryList.length > 0
+    ? rawStoryList
+    : Array.isArray(defaults.storyImages) && defaults.storyImages.length > 0
+    ? defaults.storyImages
+    : galleryImages.slice(0, 4);
+
+  const faqs =
+    Array.isArray(formData.faqs) && formData.faqs.length > 0
+      ? formData.faqs.filter((f) => f && f.question)
+      : Array.isArray(defaults.faqs) && defaults.faqs.length > 0
+      ? defaults.faqs
+      : Array.isArray(templateDefaults.faqs)
+      ? templateDefaults.faqs
+      : [];
 
   // 4. Products / Services Mapping
   let products = defaults.products || [];
@@ -98,28 +158,50 @@ export function mapFormDataToTemplateSchema(formData, templateId = "template1", 
           : parseFloat(String(p.price || "").replace(/[^0-9.]/g, "")) || (idx + 1) * 199;
 
       const formattedPrice = formatPrice(p.price || rawPrice);
+      const step2Slot = businessImages[idx];
+      const step2ImageUrl = step2Slot?.isCustom ? step2Slot.url : null;
 
       return {
         id: p.id || `prod-${idx + 1}`,
         name: p.name || p.title || `Item ${idx + 1}`,
         title: p.name || p.title || `Item ${idx + 1}`,
+        category:
+          p.category ||
+          p.serviceCategory ||
+          defaults.products?.[idx]?.category ||
+          templateDefaults.products?.[idx]?.category ||
+          "",
         price: formattedPrice,
         rawPrice,
         numPrice: rawPrice,
         desc: p.description || p.desc || "High-quality offering prepared with care.",
         desc1: p.description || p.desc || "High-quality offering prepared with care.",
-        desc2: "Guaranteed satisfaction with dedicated after-sale support.",
+        desc2: p.desc2 || p.packageDetail || "",
         img:
           p.imageUrl ||
           p.img ||
-          (defaults.products?.[idx]?.img || defaults.products?.[0]?.img) ||
+          step2ImageUrl ||
+          (defaults.products?.[idx]?.img ||
+            templateDefaults.products?.[idx]?.imageUrl ||
+            defaults.products?.[0]?.img) ||
           "https://images.unsplash.com/photo-1544816155-12df9643f363?auto=format&fit=crop&w=600&q=80",
         image:
           p.imageUrl ||
           p.img ||
-          (defaults.products?.[idx]?.image || defaults.products?.[0]?.img) ||
+          step2ImageUrl ||
+          (defaults.products?.[idx]?.image ||
+            templateDefaults.products?.[idx]?.imageUrl ||
+            defaults.products?.[0]?.img) ||
           "https://images.unsplash.com/photo-1544816155-12df9643f363?auto=format&fit=crop&w=600&q=80",
-        tags: p.tags || ["Featured"],
+        tags: Array.isArray(p.tags)
+          ? p.tags
+          : typeof p.tags === "string" && p.tags.trim()
+          ? p.tags
+              .split(",")
+              .map((t) => t.trim())
+              .filter(Boolean)
+          : defaults.products?.[idx]?.tags ||
+            templateDefaults.products?.[idx]?.tags || ["Featured"],
         iconType: p.iconType || "cup",
       };
     });
@@ -182,65 +264,120 @@ export function mapFormDataToTemplateSchema(formData, templateId = "template1", 
   ).toLowerCase();
 
   const domain = isSubdomain
-    ? `${rawSubdomain}.ajubaju.com`
-    : formData.customDomain || `${rawSubdomain}.ajubaju.com`;
+    ? `ajubaju.co.in/${rawSubdomain}`
+    : formData.customDomain || `ajubaju.co.in/${rawSubdomain}`;
 
-  // 8. Template-Specific Customizations (Phase 1: Single-Page Template - Jumbo Stationary)
-  const custom = formData.templateCustomization || {};
-  const heroHeadline =
-    custom.heroHeadline ||
-    defaults.heroHeadline ||
-    (storeName ? storeName : "Jumbo\nStationary");
-  const heroBtnText =
-    custom.heroBtnText || defaults.heroBtnText || "Explore All Our Products";
-  const highlight1Title =
-    custom.highlight1Title || defaults.highlight1Title || "10,000+ Customers";
-  const highlight1Desc =
-    custom.highlight1Desc ||
-    defaults.highlight1Desc ||
-    "Providing reliable products for your everyday needs.";
-  const highlight2Title =
-    custom.highlight2Title || defaults.highlight2Title || "Best Quality";
-  const highlight2Desc =
-    custom.highlight2Desc ||
-    defaults.highlight2Desc ||
-    "Find all your stationary needs in one place with best quality.";
-  const storyTitle =
-    custom.storyTitle ||
-    defaults.storyTitle ||
-    "Where Every Cup\nTells a Story";
+  // 8. Template-Specific Customizations (Template-aware with clean per-template fallbacks)
+  const isCrossTemplateDraft =
+    Boolean(formData._templateId) && formData._templateId !== templateId;
+  const custom = isCrossTemplateDraft ? {} : formData.templateCustomization || {};
+  const t1CustomDefaults = getTemplateCustomizationDefaults("template1");
+
+  const pickCustomField = (key, templateFallback = "") => {
+    const val = custom[key];
+    if (
+      templateId !== "template1" &&
+      typeof val === "string" &&
+      t1CustomDefaults[key] &&
+      val === t1CustomDefaults[key]
+    ) {
+      return customDefaults[key] || templateFallback || "";
+    }
+    return val || customDefaults[key] || templateFallback || "";
+  };
+
+  const heroHeadline = pickCustomField(
+    "heroHeadline",
+    defaults.heroHeadline || storeName
+  );
+  const heroBtnText = pickCustomField("heroBtnText", defaults.heroBtnText || "Explore");
+  const heroBadge = pickCustomField("heroBadge", defaults.heroBadge || "");
+  const highlight1Title = pickCustomField("highlight1Title", defaults.highlight1Title);
+  const highlight1Desc = pickCustomField("highlight1Desc", defaults.highlight1Desc);
+  const highlight2Title = pickCustomField("highlight2Title", defaults.highlight2Title);
+  const highlight2Desc = pickCustomField("highlight2Desc", defaults.highlight2Desc);
+  const highlight3Title = pickCustomField("highlight3Title", defaults.highlight3Title);
+  const highlight3Desc = pickCustomField("highlight3Desc", defaults.highlight3Desc);
+  const storyTitle = pickCustomField("storyTitle", defaults.storyTitle);
   const storyImageUrl =
     custom.storyImageUrl ||
     custom.storyImg ||
-    formData.storyImageUrl ||
+    (!isCrossTemplateDraft ? formData.storyImageUrl : null) ||
     null;
   const storyImg =
     storyImageUrl ||
     defaults.storyImg ||
+    customDefaults.defaultStoryImageUrl ||
     "https://images.unsplash.com/photo-1524995997946-a1c2e315a42f?auto=format&fit=crop&w=1000&q=80";
-  const storyText1 =
-    custom.storyText1 ||
-    defaults.storyText1 ||
-    description ||
-    "Immerse yourself in our collection and discover the joy of creating your best work with Jumbo Stationary. Let us fuel your creativity. Every product we make is crafted with premium quality materials, and a commitment to excellence.";
-  const storyText2 =
-    custom.storyText2 ||
-    defaults.storyText2 ||
-    'When you put pen to paper, it gives you peace of mind. Let your ideas flow freely, with a trusted brand behind you, and a world of imagination ahead. Discover why "Jumbo" is a name you can trust, with quality in your hand.';
-  const testimonialQuote =
-    custom.testimonialQuote ||
-    defaults.testimonialQuote ||
-    '"Highly recommended stationary store in town. Best quality products, wide selection, and great service. I\'ve found everything I needed for my artwork!"';
+  const storyText1 = pickCustomField("storyText1", defaults.storyText1 || description);
+  const storyText2 = pickCustomField("storyText2", defaults.storyText2 || "");
+  const testimonialQuote = pickCustomField("testimonialQuote", defaults.testimonialQuote);
   const testimonialImageUrl =
     custom.testimonialImageUrl ||
     custom.testimonialAvatarUrl ||
-    formData.testimonialImageUrl ||
+    (!isCrossTemplateDraft ? formData.testimonialImageUrl : null) ||
     null;
   const testimonialAvatarUrl =
     testimonialImageUrl ||
     defaults.testimonialAvatarUrl ||
     defaults.testimonialImageUrl ||
     "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?auto=format&fit=crop&w=200&q=80";
+
+  // Multi-page section labels (Template 2 & Template 3)
+  const statusBadge = pickCustomField("statusBadge", defaults.statusBadge || "Studio Open");
+  const servicesEyebrow = pickCustomField(
+    "servicesEyebrow",
+    defaults.servicesEyebrow || "OUR EXPERTISE"
+  );
+  const servicesSectionTitle = pickCustomField(
+    "servicesSectionTitle",
+    defaults.servicesSectionTitle || "Curated Photography Services"
+  );
+  const aboutEyebrow = pickCustomField("aboutEyebrow", defaults.aboutEyebrow || "OUR ESSENCE");
+  const aboutStory = pickCustomField("aboutStory", defaults.aboutStory || description);
+  const aboutBtnText = pickCustomField(
+    "aboutBtnText",
+    defaults.aboutBtnText || "View Our Services"
+  );
+  const portfolioBadge = pickCustomField(
+    "portfolioBadge",
+    defaults.portfolioBadge || "AURA PORTFOLIO"
+  );
+  const portfolioTitle = pickCustomField(
+    "portfolioTitle",
+    defaults.portfolioTitle || "Our Photography Services"
+  );
+  const portfolioSubtitle = pickCustomField(
+    "portfolioSubtitle",
+    defaults.portfolioSubtitle ||
+      "Browse our packages or search to find the ideal setup for your next session."
+  );
+  const detailBadge = pickCustomField("detailBadge", defaults.detailBadge || "EXCLUSIVE MANDATE");
+  const specialties = pickCustomField("specialties", defaults.specialties || "");
+  const contactHeadline = pickCustomField("contactHeadline", defaults.contactHeadline || "");
+  const contactSubtitle = pickCustomField("contactSubtitle", defaults.contactSubtitle || "");
+  const welcomeHeadline = pickCustomField("welcomeHeadline", defaults.welcomeHeadline || "");
+  const heroSubtitle = pickCustomField("heroSubtitle", defaults.heroSubtitle || "");
+  const galleryEyebrow = pickCustomField("galleryEyebrow", defaults.galleryEyebrow || "VISUAL SHOWCASE");
+  const galleryTitle = pickCustomField("galleryTitle", defaults.galleryTitle || "Our Gallery");
+  const gallerySubtitle = pickCustomField("gallerySubtitle", defaults.gallerySubtitle || "");
+  const faqEyebrow = pickCustomField("faqEyebrow", defaults.faqEyebrow || "COMMON QUESTIONS");
+  const faqTitle = pickCustomField("faqTitle", defaults.faqTitle || "Frequently Asked Questions");
+  const faqSubtitle = pickCustomField("faqSubtitle", defaults.faqSubtitle || "");
+  const contactEyebrow = pickCustomField("contactEyebrow", defaults.contactEyebrow || "CONNECT WITH US");
+  const navHomeLabel = pickCustomField("navHomeLabel", defaults.navHomeLabel || "Home");
+  const navProductsLabel = pickCustomField("navProductsLabel", defaults.navProductsLabel || "Catalogue");
+  const navAboutLabel = pickCustomField("navAboutLabel", defaults.navAboutLabel || "Our Story");
+  const navGalleryLabel = pickCustomField("navGalleryLabel", defaults.navGalleryLabel || "Gallery");
+  const navFaqsLabel = pickCustomField("navFaqsLabel", defaults.navFaqsLabel || "FAQs");
+  const navContactLabel = pickCustomField("navContactLabel", defaults.navContactLabel || "Contact");
+  const featuredCtaText = pickCustomField("featuredCtaText", defaults.featuredCtaText || "View All");
+  const itemCtaText = pickCustomField("itemCtaText", defaults.itemCtaText || "Order / Enquire");
+  const contactAddressLabel = pickCustomField("contactAddressLabel", defaults.contactAddressLabel || "Store Address");
+  const contactPhoneLabel = pickCustomField("contactPhoneLabel", defaults.contactPhoneLabel || "Customer Helpline");
+  const contactHoursLabel = pickCustomField("contactHoursLabel", defaults.contactHoursLabel || "Business Hours");
+  const contactCallLabel = pickCustomField("contactCallLabel", defaults.contactCallLabel || "Call Us");
+  const contactWhatsappLabel = pickCustomField("contactWhatsappLabel", defaults.contactWhatsappLabel || "Message on WhatsApp");
 
   return {
     ...defaults,
@@ -260,19 +397,60 @@ export function mapFormDataToTemplateSchema(formData, templateId = "template1", 
     logoInitials,
     bannerUrl,
     businessImages,
+    storyImages,
+    galleryImages,
+    faqs,
     products,
     offers,
     social,
     domain,
     subdomain: rawSubdomain,
-    // Template Customizations for Single-Page Template
+    // Template Customizations
     templateCustomization: custom,
+    statusBadge,
+    heroBadge,
+    servicesEyebrow,
+    servicesSectionTitle,
+    aboutEyebrow,
+    aboutStory,
+    aboutBtnText,
+    portfolioBadge,
+    portfolioTitle,
+    portfolioSubtitle,
+    detailBadge,
+    specialties,
+    contactHeadline,
+    contactSubtitle,
+    welcomeHeadline,
+    heroSubtitle,
+    galleryEyebrow,
+    galleryTitle,
+    gallerySubtitle,
+    faqEyebrow,
+    faqTitle,
+    faqSubtitle,
+    contactEyebrow,
+    navHomeLabel,
+    navProductsLabel,
+    navAboutLabel,
+    navGalleryLabel,
+    navFaqsLabel,
+    navContactLabel,
+    featuredCtaText,
+    itemCtaText,
+    contactAddressLabel,
+    contactPhoneLabel,
+    contactHoursLabel,
+    contactCallLabel,
+    contactWhatsappLabel,
     heroHeadline,
     heroBtnText,
     highlight1Title,
     highlight1Desc,
     highlight2Title,
     highlight2Desc,
+    highlight3Title,
+    highlight3Desc,
     storyTitle,
     storyImageUrl,
     storyImg,

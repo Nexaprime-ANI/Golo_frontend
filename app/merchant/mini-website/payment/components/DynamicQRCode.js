@@ -8,7 +8,7 @@ import { ShieldCheck } from "lucide-react";
  * Renders an authentic, vector-sharp UPI QR Code matching the screenshot.
  */
 export default function DynamicQRCode({
-  amount = "824.00",
+  amount = "589.00",
   upiId = "mahalakshmi.retail@oksbi",
   merchantName = "Mahalakshmi Commercials",
   className = "",
@@ -84,7 +84,7 @@ export default function DynamicQRCode({
           <rect x="94" y="94" width="8" height="8" rx="1.5" />
         </svg>
 
-        {/* Center Verified GOLO Shield Pill */}
+        {/* Center Verified AjuBaju Shield Pill */}
         <div className="absolute inset-0 m-auto w-10 h-10 bg-white rounded-lg p-1 shadow-md flex items-center justify-center border border-gray-100">
           <div className="w-full h-full bg-[#0e623b] rounded-md flex items-center justify-center text-white">
             <ShieldCheck size={20} className="stroke-[2.5]" />

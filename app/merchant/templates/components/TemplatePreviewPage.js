@@ -1,9 +1,11 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
-import { ChevronRight, Maximize2, Minimize2, Monitor, Smartphone } from "lucide-react";
+import { ChevronRight, Maximize2, Minimize2, Monitor, Smartphone, Globe, SlidersHorizontal } from "lucide-react";
 import { getTemplatePreviewData } from "./templatesPreviewConfig";
+import { mapFormDataToTemplateSchema } from "../utils/templateDataMapper";
+import { getTemplateFormDefaults, loadTemplateDraft } from "../utils/templateBrandingDefaults";
 import BrowserFrame from "./BrowserFrame";
 import PreviewToggle from "./PreviewToggle";
 import TemplateWebsitePreview from "./TemplateWebsitePreview";
@@ -15,7 +17,7 @@ import MerchantFooter from "../../MerchantFooter";
  * TemplatePreviewPage Component
  * Universal, reusable template preview page matching the reference screenshot layout.
  * Accepts either a templateId string or an explicit template data object.
- * Displays the actual website template inside the interactive BrowserFrame.
+ * For Template 6, provides a live Website Preview | Store Admin Panel switcher.
  */
 export default function TemplatePreviewPage({
   templateId = "template1",
@@ -24,7 +26,43 @@ export default function TemplatePreviewPage({
   onSelectTemplate,
 }) {
   const [deviceMode, setDeviceMode] = useState("desktop");
+  const [surfaceMode, setSurfaceMode] = useState("website");
   const [isFullScreen, setIsFullScreen] = useState(false);
+  const [fullScreenSubPage, setFullScreenSubPage] = useState("home");
+  const fullScreenContainerRef = useRef(null);
+
+  // Resolve configuration dynamically
+  const template = templateData || getTemplatePreviewData(templateId);
+  const hasAdminPanel = template?.id === "template6";
+
+  const [adminDraft, setAdminDraft] = useState(() =>
+    hasAdminPanel ? loadTemplateDraft("template6") || getTemplateFormDefaults("template6") : null
+  );
+
+  useEffect(() => {
+    setFullScreenSubPage("home");
+    setSurfaceMode("website");
+    if (hasAdminPanel) {
+      setAdminDraft(loadTemplateDraft("template6") || getTemplateFormDefaults("template6"));
+    }
+  }, [templateId, hasAdminPanel]);
+
+  const effectiveCustomData =
+    customData ||
+    (hasAdminPanel && adminDraft
+      ? mapFormDataToTemplateSchema(adminDraft, "template6", template)
+      : null);
+
+  const handleFullScreenNavigate = (page) => {
+    setFullScreenSubPage(page);
+    if (fullScreenContainerRef.current) {
+      fullScreenContainerRef.current.scrollTo({ top: 0, behavior: "smooth" });
+      const iframe = fullScreenContainerRef.current.querySelector("iframe");
+      try {
+        iframe?.contentWindow?.scrollTo({ top: 0, behavior: "smooth" });
+      } catch {}
+    }
+  };
 
   // Close full screen on Escape key
   useEffect(() => {
@@ -39,11 +77,8 @@ export default function TemplatePreviewPage({
     }
   }, [isFullScreen]);
 
-  // Resolve configuration dynamically
-  const template = templateData || getTemplatePreviewData(templateId);
-
   return (
-    <div className="min-h-screen bg-[#fafbfc] text-gray-900 font-sans selection:bg-emerald-600 selection:text-white flex flex-col justify-between">
+    <div className="min-h-screen bg-[#fafbfc] text-gray-900 font-sans selection:bg-emerald-600 selection:text-white flex flex-col justify-between overflow-x-hidden">
       <div>
         <MerchantNavbar isLayoutNavbar={false} />
 
@@ -83,15 +118,23 @@ export default function TemplatePreviewPage({
           </div>
 
           {/* 3. DEVICE TOGGLE & SAMPLE CONTENT NOTICE */}
-          <div className="flex items-center justify-between gap-4 pt-1">
+          <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
             <PreviewToggle
               mode={deviceMode}
               onChange={(m) => setDeviceMode(m)}
-              onFullScreen={() => setIsFullScreen(true)}
+              onFullScreen={() => {
+                setFullScreenSubPage("home");
+                setIsFullScreen(true);
+              }}
+              showSurfaceSwitch={hasAdminPanel}
+              surfaceMode={surfaceMode}
+              onSurfaceChange={(s) => setSurfaceMode(s)}
             />
 
             <span className="text-xs text-gray-400 font-normal shrink-0">
-              Sample content shown
+              {surfaceMode === "admin" && hasAdminPanel
+                ? "Interactive Admin Panel · Live edits sync to website"
+                : "Sample content shown"}
             </span>
           </div>
 
@@ -105,7 +148,11 @@ export default function TemplatePreviewPage({
               <BrowserFrame
                 template={template}
                 mode={deviceMode}
-                customData={customData}
+                customData={effectiveCustomData}
+                surfaceMode={surfaceMode}
+                adminDraft={adminDraft}
+                onUpdateDraft={setAdminDraft}
+                onSwitchToWebsite={() => setSurfaceMode("website")}
               />
             </section>
 
@@ -129,26 +176,57 @@ export default function TemplatePreviewPage({
       {/* FULL-SIZE / FULL-SCREEN LIVE PREVIEW OVERLAY */}
       {isFullScreen && (
         <div
+          ref={fullScreenContainerRef}
           className={`fixed inset-0 z-[9999] overflow-y-auto selection:bg-[#0e623b] selection:text-white ${
             deviceMode === "mobile"
               ? "bg-slate-200/90 py-10 flex justify-center items-center"
               : "bg-white"
           }`}
         >
-          {/* Floating Control Bar */}
+          {/* Floating Control Bar (bottom-anchored so template header links stay unobstructed) */}
           <aside
             aria-label="Full-Size Preview Bar"
-            className="fixed top-4 right-4 sm:top-5 sm:right-6 z-[10000] flex items-center gap-2 sm:gap-3 bg-gray-950/90 backdrop-blur-md text-white px-3.5 py-2 rounded-2xl shadow-2xl border border-white/10"
+            className="fixed bottom-3 left-1/2 -translate-x-1/2 sm:bottom-5 z-[10000] flex flex-wrap justify-center items-center gap-1.5 sm:gap-3 bg-gray-950/90 backdrop-blur-md text-white px-2.5 sm:px-3.5 py-2 rounded-2xl shadow-2xl border border-white/10 w-[calc(100vw-1.25rem)] sm:w-auto max-w-[95vw]"
           >
-            <div className="flex items-center gap-2 pr-2.5 border-r border-white/20">
+            <div className="hidden sm:flex items-center gap-2 pr-2.5 border-r border-white/20">
               <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              <span className="text-xs font-bold tracking-tight">
+              <span className="text-xs font-bold tracking-tight whitespace-nowrap">
                 {template?.title || "Live Website"}
               </span>
-              <span className="text-[10px] text-gray-400 hidden md:inline">
+              <span className="text-[10px] text-gray-400 hidden md:inline whitespace-nowrap">
                 · 100% Full-Size
               </span>
             </div>
+
+            {/* Surface Switcher for Template 6 inside Full Screen */}
+            {hasAdminPanel && (
+              <div className="flex items-center bg-white/10 rounded-xl p-0.5 text-xs font-medium">
+                <button
+                  type="button"
+                  onClick={() => setSurfaceMode("website")}
+                  className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
+                    surfaceMode === "website"
+                      ? "bg-[#1f284c] text-white font-bold shadow-xs"
+                      : "text-gray-300 hover:text-white"
+                  }`}
+                >
+                  <Globe size={13} />
+                  <span className="hidden sm:inline">Website</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSurfaceMode("admin")}
+                  className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
+                    surfaceMode === "admin"
+                      ? "bg-[#d4a329] text-[#1f284c] font-bold shadow-xs"
+                      : "text-gray-300 hover:text-white"
+                  }`}
+                >
+                  <SlidersHorizontal size={13} />
+                  <span className="hidden sm:inline">Admin</span>
+                </button>
+              </div>
+            )}
 
             {/* Mode Switcher inside Full Screen: Desktop or Mobile */}
             <div className="flex items-center bg-white/10 rounded-xl p-0.5 text-xs font-medium">
@@ -182,7 +260,7 @@ export default function TemplatePreviewPage({
             <button
               type="button"
               onClick={() => setIsFullScreen(false)}
-              className="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-3.5 py-1.5 rounded-xl transition-all shadow-md cursor-pointer ml-1"
+              className="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-3.5 py-1.5 rounded-xl transition-all shadow-md cursor-pointer ml-1 whitespace-nowrap"
             >
               <Minimize2 size={13} className="stroke-[2.5]" />
               <span>Exit Full Screen</span>
@@ -193,14 +271,20 @@ export default function TemplatePreviewPage({
           <main
             className={`w-full bg-white transition-all duration-300 ${
               deviceMode === "mobile"
-                ? "w-[390px] max-w-[390px] h-[844px] max-h-[calc(100vh-5rem)] rounded-[40px] shadow-2xl border-4 border-gray-900 overflow-hidden flex flex-col"
-                : "min-h-screen"
+                ? "w-full max-w-[390px] h-[844px] max-h-[calc(100vh-5.5rem)] mx-3 rounded-[36px] sm:rounded-[40px] shadow-2xl border-4 border-gray-900 overflow-hidden flex flex-col"
+                : "min-h-screen pb-20"
             }`}
           >
             <TemplateWebsitePreview
               template={template}
               mode={deviceMode}
-              customData={customData}
+              customData={effectiveCustomData}
+              subPage={fullScreenSubPage}
+              onNavigate={handleFullScreenNavigate}
+              surfaceMode={surfaceMode}
+              adminDraft={adminDraft}
+              onUpdateDraft={setAdminDraft}
+              onSwitchToWebsite={() => setSurfaceMode("website")}
             />
           </main>
         </div>

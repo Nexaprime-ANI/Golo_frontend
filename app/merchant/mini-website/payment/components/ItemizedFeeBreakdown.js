@@ -4,21 +4,17 @@ import React from "react";
 
 /**
  * ItemizedFeeBreakdown Component
- * Displays the transparent fee breakdown matching the design screenshot:
+ * Displays the transparent fee breakdown:
  * - Merchant Setup & Processing Fee: ₹499.00
- * - GOLO Dedicated Subdomain (Annual): ₹199.00
- * - Applicable GST (18% - CGST 9% + SGST 9%): ₹126.00
- * - Total Amount (incl. 18% GST): ₹824.00
+ * - Applicable GST (18%): ₹90.00
+ * - Total Amount (incl. 18% GST): ₹589.00
  *
  * Configurable via props for dynamic backend / currency support.
  */
 export default function ItemizedFeeBreakdown({
   setupFee = 499.0,
-  subdomainFee = 199.0,
-  gstAmount = 126.0,
-  totalAmount = 824.0,
-  isOwnDomain = false,
-  subdomainLabel = "GOLO Dedicated Subdomain (Annual)",
+  gstAmount = 90.0,
+  totalAmount = 589.0,
   currencySymbol = "₹",
   onTaxInvoiceReq,
   className = "",
@@ -57,15 +53,6 @@ export default function ItemizedFeeBreakdown({
           <span>Merchant Setup &amp; Processing Fee</span>
           <span className="font-semibold text-gray-900">
             {formatPrice(setupFee)}
-          </span>
-        </div>
-
-        <div className="flex items-center justify-between text-gray-600">
-          <span>
-            {isOwnDomain ? "Custom Domain DNS Verification & Setup" : subdomainLabel}
-          </span>
-          <span className="font-semibold text-gray-900">
-            {formatPrice(subdomainFee)}
           </span>
         </div>
 

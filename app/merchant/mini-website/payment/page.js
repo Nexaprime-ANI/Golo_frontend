@@ -25,7 +25,11 @@ import {
   Stage1FailedView,
 } from "./components";
 
-const DRAFT_KEY = "mini_website_form_draft_v1";
+import {
+  getTemplateFormDefaults,
+  loadTemplateDraft,
+} from "../../templates/utils/templateBrandingDefaults";
+
 const LOCK_KEY = "mini_website_form_locked";
 const PAYMENT_RECORD_KEY = "mini_website_payment_record_v1";
 
@@ -51,10 +55,10 @@ function PaymentPageContent() {
 
   const [transactionDetails, setTransactionDetails] = useState({
     orderRef: "ORD-2026-98142",
-    requestId: "REQ-GOLO-84920",
+    requestId: "REQ-AJU-84920",
     transactionId: "TXN_884920194820",
     utrNumber: "UTR-928103847291",
-    amount: "₹824.00",
+    amount: "₹589.00",
     dateFormatted: "14 May 2026, 03:45 PM",
     paymentMode: "UPI Instant",
     status: "SETTLED",
@@ -64,17 +68,15 @@ function PaymentPageContent() {
   useEffect(() => {
     if (typeof window !== "undefined") {
       try {
-        const rawDraft = localStorage.getItem(DRAFT_KEY);
-        if (rawDraft) {
-          const parsed = JSON.parse(rawDraft);
-          setFormData(parsed);
+        const storedTemplate = localStorage.getItem("selected_template");
+        const parsedStoredTemplate = storedTemplate ? JSON.parse(storedTemplate) : null;
+        if (parsedStoredTemplate) {
+          setSelectedTemplate(parsedStoredTemplate);
         }
 
-        const storedTemplate = localStorage.getItem("selected_template");
-        if (storedTemplate) {
-          const parsedTemplate = JSON.parse(storedTemplate);
-          setSelectedTemplate(parsedTemplate);
-        }
+        const activeId = searchParams.get("template") || parsedStoredTemplate?.id || "template1";
+        const draft = loadTemplateDraft(activeId);
+        setFormData(draft || getTemplateFormDefaults(activeId));
 
         // If previously settled and no test override param is present
         const isLocked = localStorage.getItem(LOCK_KEY);
@@ -99,7 +101,7 @@ function PaymentPageContent() {
   const subdomain =
     formData?.domainType === "custom" && formData?.customDomain
       ? formData.customDomain
-      : `${formData?.subdomain || "mahalakshmi"}.ajubaju.com`;
+      : `ajubaju.co.in/${formData?.subdomain || "mahalakshmi"}`;
   const vpa = formData?.whatsappNumber
     ? `${formData.whatsappNumber.replace(/[^0-9]/g, "")}@okaxis`
     : "mahalakshmi@okaxis";
@@ -121,10 +123,10 @@ function PaymentPageContent() {
   const handleSimulateSuccess = () => {
     const settled = {
       orderRef: "ORD-2026-98142",
-      requestId: "REQ-GOLO-84920",
+      requestId: "REQ-AJU-84920",
       transactionId: "TXN_884920194820",
       utrNumber: "UTR-928103847291",
-      amount: "₹824.00",
+      amount: "₹589.00",
       dateFormatted: new Date().toLocaleDateString("en-IN", {
         day: "numeric",
         month: "short",
@@ -163,7 +165,7 @@ function PaymentPageContent() {
   return (
     <div className="min-h-screen bg-[#f8fafc] text-gray-900 font-sans flex flex-col justify-between selection:bg-[#0e623b] selection:text-white">
       {/* 1. Global Merchant Navigation */}
-      <MerchantNavbar activeKey="dashboard" />
+      <MerchantNavbar isLayoutNavbar={false} />
 
       {/* 2. Top Header & Breadcrumbs (for initial pending state) */}
       {paymentState === "PAYMENT_PENDING" && (
@@ -182,7 +184,7 @@ function PaymentPageContent() {
               </div>
               <span className="text-gray-300">/</span>
               <Link
-                href={`/merchant/mini-website/create?step=7&template=${selectedTemplate?.id || templateIdParam}`}
+                href={`/merchant/mini-website/create?step=6&template=${selectedTemplate?.id || templateIdParam}`}
                 className="hover:text-gray-900 transition-colors"
               >
                 Create Website
@@ -196,7 +198,7 @@ function PaymentPageContent() {
             {/* Workflow ID Badge */}
             <div className="self-start sm:self-auto inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-100 border border-slate-200 text-xs font-semibold text-slate-700 shadow-2xs">
               <span className="w-2 h-2 rounded-full bg-emerald-500" />
-              <span>Merchant Workflow ID: GOLO-TXN-84920</span>
+              <span>Merchant Workflow ID: AJU-TXN-84920</span>
             </div>
           </div>
         </div>
@@ -212,7 +214,7 @@ function PaymentPageContent() {
             subdomain={subdomain}
             vpa={vpa}
             orderRef={transactionDetails.orderRef}
-            amountFormatted="₹824"
+            amountFormatted="₹589"
             onRefresh={handleSimulateSuccess}
             onSimulateSuccess={handleSimulateSuccess}
             onSimulateFail={handleSimulateFail}
@@ -238,7 +240,7 @@ function PaymentPageContent() {
             subdomain={subdomain}
             merchantName={merchantName}
             category={category}
-            amountFormatted="₹824"
+            amountFormatted="₹589"
             onRetry={handleRetry}
             onSelectAnotherMode={() => setPaymentState("PAYMENT_PENDING")}
             onBack={handleBackToPreview}
@@ -254,7 +256,7 @@ function PaymentPageContent() {
                 productsCount={productsCount}
                 subdomain={subdomain}
                 vpa={vpa}
-                amountFormatted="₹824.00"
+                amountFormatted="₹589.00"
               />
             </div>
 
@@ -264,7 +266,7 @@ function PaymentPageContent() {
               <PaymentMethodSelector
                 selectedMode={selectedMode}
                 onChangeMode={setSelectedMode}
-                amountFormatted="₹824.00"
+                amountFormatted="₹589.00"
                 vpa={vpa}
                 merchantName={merchantName}
               />
@@ -272,10 +274,8 @@ function PaymentPageContent() {
               {/* Itemized Fee Breakdown Card */}
               <ItemizedFeeBreakdown
                 setupFee={499.0}
-                subdomainFee={199.0}
-                gstAmount={126.0}
-                totalAmount={824.0}
-                isOwnDomain={isOwnDomain}
+                gstAmount={90.0}
+                totalAmount={589.0}
               />
 
               {/* Commercial License Notice Note */}
@@ -287,7 +287,7 @@ function PaymentPageContent() {
 
               {/* Action Buttons & Regulatory Trust Badges */}
               <PaymentActionFooter
-                amountFormatted="₹824.00"
+                amountFormatted="₹589.00"
                 onBack={handleBackToPreview}
                 onPay={handlePay}
                 isProcessing={false}

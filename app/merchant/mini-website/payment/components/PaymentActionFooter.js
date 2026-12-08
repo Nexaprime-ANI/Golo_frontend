@@ -8,7 +8,7 @@ import { Lock, ShieldCheck, CheckCircle2, ArrowLeft, ArrowRight, Loader2 } from 
  * Renders the Back to Preview and Pay Securely buttons along with regulatory trust badges.
  */
 export default function PaymentActionFooter({
-  amountFormatted = "₹824.00",
+  amountFormatted = "₹589.00",
   onBack,
   onPay,
   isProcessing = false,

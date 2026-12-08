@@ -2,8 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { mapFormDataToTemplateSchema } from "../utils/templateDataMapper";
-
-const DRAFT_KEY = "mini_website_form_draft_v1";
+import { loadTemplateDraft } from "../utils/templateBrandingDefaults";
 
 /**
  * useTemplateBusinessData Hook
@@ -27,9 +26,8 @@ export function useTemplateBusinessData(templateId, initialDefaults = {}, custom
 
     if (typeof window !== "undefined") {
       try {
-        const rawDraft = localStorage.getItem(DRAFT_KEY);
-        if (rawDraft) {
-          const draft = JSON.parse(rawDraft);
+        const draft = loadTemplateDraft(templateId);
+        if (draft) {
           setData(mapFormDataToTemplateSchema(draft, templateId, initialDefaults));
         } else {
           setData(mapFormDataToTemplateSchema(null, templateId, initialDefaults));

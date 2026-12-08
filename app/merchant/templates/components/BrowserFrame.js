@@ -15,6 +15,10 @@ export default function BrowserFrame({
   mode = "desktop",
   customData = null,
   showStagingFooter = false,
+  surfaceMode = "website",
+  adminDraft = null,
+  onUpdateDraft = null,
+  onSwitchToWebsite = null,
   className = "",
 }) {
   const [subPage, setSubPage] = useState("home");
@@ -30,11 +34,16 @@ export default function BrowserFrame({
   const isMobile = mode === "mobile";
   const displayDomain =
     customData?.domain ||
-    (customData?.subdomain ? `${customData.subdomain}.ajubaju.com` : null) ||
+    (customData?.subdomain ? `ajubaju.co.in/${customData.subdomain}` : null) ||
     template.domain ||
-    "preview.ajubaju.com";
+    "ajubaju.co.in/preview";
 
-  const displayPath = subPage && subPage !== "home" ? `/${subPage}` : "";
+  const isAdminPanel = template.id === "template6" && surfaceMode === "admin";
+  const displayPath = isAdminPanel
+    ? "/admin"
+    : subPage && subPage !== "home"
+    ? `/${subPage}`
+    : "";
   const displayUrl = `${displayDomain}${displayPath}`;
 
   const handleRefresh = () => {
@@ -46,21 +55,21 @@ export default function BrowserFrame({
     return (
       <div className={`w-full flex flex-col items-center justify-center ${className}`}>
         {/* Mobile Device Chassis */}
-        <div className="w-[340px] sm:w-[380px] bg-[#18181b] p-2.5 rounded-[44px] shadow-[0_20px_50px_rgba(0,0,0,0.18)] border-4 border-[#27272a] transition-all duration-300">
+        <div className="w-full max-w-[360px] sm:max-w-[380px] bg-[#18181b] p-2 sm:p-2.5 rounded-[38px] sm:rounded-[44px] shadow-[0_20px_50px_rgba(0,0,0,0.18)] border-4 border-[#27272a] transition-all duration-300">
           {/* Top Dynamic Island / Speaker Pill */}
-          <div className="w-full flex items-center justify-center pt-1.5 pb-2">
-            <div className="w-24 h-4 bg-black rounded-full flex items-center justify-end pr-2.5">
+          <div className="w-full flex items-center justify-center pt-1 sm:pt-1.5 pb-1.5 sm:pb-2">
+            <div className="w-20 sm:w-24 h-4 bg-black rounded-full flex items-center justify-end pr-2.5">
               <div className="w-2 h-2 rounded-full bg-[#1e293b]" />
             </div>
           </div>
 
           {/* Screen Content Viewport */}
-          <div className="w-full bg-white rounded-[32px] overflow-hidden border border-gray-100 h-[640px] flex flex-col">
+          <div className="w-full bg-white rounded-[28px] sm:rounded-[32px] overflow-hidden border border-gray-100 h-[560px] sm:h-[640px] flex flex-col">
             {/* Mobile Address Bar */}
             <div className="shrink-0 bg-[#f8fafc] border-b border-gray-100 px-3 py-2 flex items-center justify-between text-[10px] text-gray-500 font-medium">
-              <div className="flex items-center gap-1.5 truncate">
+              <div className="flex items-center gap-1.5 min-w-0 flex-1 pr-2">
                 <Lock size={10} className="text-gray-400 shrink-0" />
-                <span className="truncate max-w-[200px]">{displayUrl}</span>
+                <span className="truncate">{displayUrl}</span>
               </div>
               <button
                 type="button"
@@ -79,6 +88,10 @@ export default function BrowserFrame({
                 customData={customData}
                 subPage={subPage}
                 onNavigate={setSubPage}
+                surfaceMode={surfaceMode}
+                adminDraft={adminDraft}
+                onUpdateDraft={onUpdateDraft}
+                onSwitchToWebsite={onSwitchToWebsite}
               />
             </div>
           </div>
@@ -108,19 +121,19 @@ export default function BrowserFrame({
     <div className={`w-full flex flex-col ${className}`}>
       <div className="w-full bg-white rounded-2xl border border-gray-200/90 shadow-[0_4px_24px_rgba(0,0,0,0.04)] overflow-hidden transition-all duration-300">
         {/* Browser Window Bar */}
-        <div className="h-10 bg-[#fafafa] border-b border-gray-200/70 px-4 flex items-center justify-between shrink-0 select-none">
+        <div className="h-10 bg-[#fafafa] border-b border-gray-200/70 px-3 sm:px-4 flex items-center justify-between gap-2 shrink-0 select-none">
           {/* Colored 3 Window Dots */}
-          <div className="flex items-center gap-1.5 w-16">
-            <div className="w-3 h-3 rounded-full bg-[#ef4444]" />
-            <div className="w-3 h-3 rounded-full bg-[#f59e0b]" />
-            <div className="w-3 h-3 rounded-full bg-[#22c55e]" />
+          <div className="flex items-center gap-1.5 shrink-0 sm:w-16">
+            <div className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-[#ef4444]" />
+            <div className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-[#f59e0b]" />
+            <div className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-[#22c55e]" />
           </div>
 
           {/* Centered URL Address Pill with Actions */}
-          <div className="flex items-center justify-between gap-1.5 bg-[#eceef1] text-gray-600 text-xs px-3 sm:px-4 py-1.5 rounded-full border border-gray-200/60 shadow-2xs w-72 sm:w-96 max-w-[65%]">
-            <div className="flex items-center gap-1.5 truncate">
+          <div className="flex items-center justify-between gap-1.5 bg-[#eceef1] text-gray-600 text-xs px-3 sm:px-4 py-1.5 rounded-full border border-gray-200/60 shadow-2xs flex-1 max-w-sm sm:max-w-md min-w-0">
+            <div className="flex items-center gap-1.5 min-w-0 flex-1">
               <Lock size={11} className="text-gray-400 shrink-0" />
-              <span className="truncate font-medium text-[11.5px] text-gray-700">
+              <span className="truncate font-medium text-[11px] sm:text-[11.5px] text-gray-700">
                 {displayUrl}
               </span>
             </div>
@@ -136,7 +149,7 @@ export default function BrowserFrame({
               </button>
               <button
                 type="button"
-                className="hover:text-gray-700 transition-colors cursor-pointer"
+                className="hover:text-gray-700 transition-colors cursor-pointer hidden sm:inline-flex"
                 title="Open in new window"
               >
                 <ExternalLink size={11} />
@@ -145,7 +158,7 @@ export default function BrowserFrame({
           </div>
 
           {/* Right balance spacer */}
-          <div className="w-16 flex justify-end">
+          <div className="hidden sm:flex w-16 justify-end shrink-0">
             <div className="w-2 h-2 rounded-full bg-transparent" />
           </div>
         </div>
@@ -158,6 +171,10 @@ export default function BrowserFrame({
             customData={customData}
             subPage={subPage}
             onNavigate={setSubPage}
+            surfaceMode={surfaceMode}
+            adminDraft={adminDraft}
+            onUpdateDraft={onUpdateDraft}
+            onSwitchToWebsite={onSwitchToWebsite}
           />
         </div>
       </div>

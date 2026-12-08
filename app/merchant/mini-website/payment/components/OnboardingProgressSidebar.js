@@ -12,9 +12,9 @@ export default function OnboardingProgressSidebar({
   merchantName = "Mahalakshmi Chambers",
   category = "Retail",
   productsCount = 6,
-  subdomain = "mahalakshmi.ajubaju.com",
+  subdomain = "ajubaju.co.in/mahalakshmi",
   vpa = "mahalakshmi.retail@oksbi",
-  amountFormatted = "₹824.00",
+  amountFormatted = "₹589.00",
   className = "",
 }) {
   const steps = [

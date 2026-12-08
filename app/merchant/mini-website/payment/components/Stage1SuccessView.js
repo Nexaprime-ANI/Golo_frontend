@@ -22,7 +22,7 @@ import {
  * Screen shown upon successful processing fee payment (Queue position #04).
  */
 export default function Stage1SuccessView({
-  requestId = "REQ-GOLO-84920",
+  requestId = "REQ-AJU-84920",
   transactionId = "TXN_884920194820",
   dateFormatted = "14 May 2026, 03:45 PM",
   invoiceNumber = "INV-2026-9021",
@@ -212,12 +212,8 @@ export default function Stage1SuccessView({
                   <span className="font-semibold text-gray-900">₹499.00</span>
                 </div>
                 <div className="flex justify-between text-gray-600">
-                  <span>GOLO Subdomain Charge Paid</span>
-                  <span className="font-semibold text-gray-900">₹199.00</span>
-                </div>
-                <div className="flex justify-between text-gray-600">
                   <span>GST (18%)</span>
-                  <span className="font-semibold text-gray-900">₹126.00</span>
+                  <span className="font-semibold text-gray-900">₹90.00</span>
                 </div>
               </div>
 
@@ -227,7 +223,7 @@ export default function Stage1SuccessView({
                     <span className="text-xs font-bold text-gray-900">Total Settled</span>
                     <p className="text-[10px] text-gray-400">Paid via Net Banking · Auto-reconciled</p>
                   </div>
-                  <span className="text-2xl font-extrabold text-[#0e623b]">₹824.00</span>
+                  <span className="text-2xl font-extrabold text-[#0e623b]">₹589.00</span>
                 </div>
               </div>
             </div>

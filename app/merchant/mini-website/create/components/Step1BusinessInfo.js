@@ -16,6 +16,8 @@ const CATEGORIES = [
   "Automotive & Services",
   "Books & Stationery",
   "Photography & Studio",
+  "Real Estate & Property",
+  "Home Maintenance & Repairs",
   "Bakery & Confectionery",
   "Jewellery & Accessories",
   "General Store",
@@ -28,8 +30,15 @@ const CATEGORIES = [
 export default function Step1BusinessInfo({
   formData,
   onChange,
+  selectedTemplate = null,
   errors = {},
 }) {
+  const templateId = selectedTemplate?.id || "template1";
+  const isTemplate2 = templateId === "template2";
+  const isTemplate3 = templateId === "template3";
+  const isTemplate4 = templateId === "template4";
+  const isTemplate5 = templateId === "template5";
+  const isTemplate6 = templateId === "template6";
   const handleInputChange = (field, value) => {
     onChange({ [field]: value });
   };
@@ -64,7 +73,19 @@ export default function Step1BusinessInfo({
               type="text"
               value={formData.businessName || ""}
               onChange={(e) => handleInputChange("businessName", e.target.value)}
-              placeholder="e.g. Mahalakshmi Chembers"
+              placeholder={
+                isTemplate6
+                  ? "e.g. Sand & Saga Bakery"
+                  : isTemplate5
+                  ? "e.g. Sand & Saga Cafe"
+                  : isTemplate4
+                  ? "e.g. Clean Home Services"
+                  : isTemplate3
+                  ? "e.g. Aura Estates"
+                  : isTemplate2
+                  ? "e.g. Aura Studio"
+                  : "e.g. Mahalakshmi Chembers"
+              }
               className={`w-full px-3.5 py-2.5 rounded-xl border text-sm text-gray-900 placeholder:text-gray-400 bg-white focus:outline-none transition-all ${
                 errors.businessName
                   ? "border-rose-400 focus:border-rose-500 focus:ring-2 focus:ring-rose-100"
@@ -121,7 +142,17 @@ export default function Step1BusinessInfo({
             maxLength={500}
             value={formData.businessDescription || ""}
             onChange={(e) => handleInputChange("businessDescription", e.target.value)}
-            placeholder="Stationery, art supplies and gifts for students, offices and artists. Trusted in Kolhapur since 2012."
+            placeholder={
+              isTemplate5
+                ? "Where artisanal coffee roasting meets comforting culinary warmth. Specialty brews, sourdough pastries, and warm cafe ambience."
+                : isTemplate4
+                ? "Your home, perfectly maintained. Reliable plumbing, electrical, AC servicing, and deep home cleaning by verified technicians."
+                : isTemplate3
+                ? "Explore our curated collection of luxury villas, modern apartments, and premium estates tailored to your unique lifestyle."
+                : isTemplate2
+                ? "Experience a hand-picked collection where timeless sophistication meets contemporary comfort."
+                : "Stationery, art supplies and gifts for students, offices and artists. Trusted in Kolhapur since 2012."
+            }
             className={`w-full px-3.5 py-2.5 rounded-xl border text-sm text-gray-900 placeholder:text-gray-400 bg-white focus:outline-none transition-all resize-y ${
               errors.businessDescription
                 ? "border-rose-400 focus:border-rose-500 focus:ring-2 focus:ring-rose-100"
@@ -219,7 +250,19 @@ export default function Step1BusinessInfo({
               type="email"
               value={formData.email || ""}
               onChange={(e) => handleInputChange("email", e.target.value)}
-              placeholder="hello@mahalakshmichembers.in"
+              placeholder={
+                isTemplate6
+                  ? "orders@sandandsagabakery.in"
+                  : isTemplate5
+                  ? "hello@sandandsagacafe.in"
+                  : isTemplate4
+                  ? "help@cleanhomeservices.in"
+                  : isTemplate3
+                  ? "contact@auraestates.in"
+                  : isTemplate2
+                  ? "hello@aurastudio.in"
+                  : "hello@mahalakshmichembers.in"
+              }
               className={`w-full pl-10 pr-3.5 py-2.5 rounded-xl border text-sm text-gray-900 placeholder:text-gray-400 bg-white focus:outline-none transition-all ${
                 errors.email
                   ? "border-rose-400 focus:border-rose-500 focus:ring-2 focus:ring-rose-100"

@@ -21,10 +21,10 @@ import {
 export default function Stage1AuthorizingView({
   merchantName = "Mahalakshmi Chambers",
   category = "Retail",
-  subdomain = "mahalakshmi.golo.store",
+  subdomain = "ajubaju.co.in/mahalakshmi",
   vpa = "mahalakshmi@okaxis",
   orderRef = "ORD-2026-98142",
-  amountFormatted = "₹824",
+  amountFormatted = "₹589",
   onRefresh,
   onSimulateSuccess,
   onSimulateFail,
@@ -268,18 +268,14 @@ export default function Stage1AuthorizingView({
                 <span className="font-semibold text-gray-900">₹499.00</span>
               </div>
               <div className="flex items-center justify-between text-gray-600">
-                <span>GOLO Dedicated Subdomain (Annual)</span>
-                <span className="font-semibold text-gray-900">₹199.00</span>
-              </div>
-              <div className="flex items-center justify-between text-gray-600">
                 <span>Applicable GST (18%)</span>
-                <span className="font-semibold text-gray-900">₹126.00</span>
+                <span className="font-semibold text-gray-900">₹90.00</span>
               </div>
             </div>
 
             <div className="border-t border-gray-200 pt-3 flex items-center justify-between">
               <span className="font-bold text-gray-900 text-sm">Total Amount (incl. 18% GST)</span>
-              <span className="font-extrabold text-gray-950 text-xl">₹824.00</span>
+              <span className="font-extrabold text-gray-950 text-xl">₹589.00</span>
             </div>
           </div>
 

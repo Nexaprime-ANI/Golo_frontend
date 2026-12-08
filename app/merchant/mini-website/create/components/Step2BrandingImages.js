@@ -1,28 +1,54 @@
 "use client";
 
-import React, { useRef } from "react";
-import { X, Plus, UploadCloud } from "lucide-react";
+import React, { useRef, useState } from "react";
+import { X, Plus, UploadCloud, RefreshCw } from "lucide-react";
+import { getTemplateBrandingDefaults } from "../../../templates/utils/templateBrandingDefaults";
 
 /**
  * Step 2: Branding & Images
+ * Displays the active template's real banner, header emblem, and gallery/product images
+ * so the merchant clearly sees what each uploaded replacement updates on the template.
  */
 export default function Step2BrandingImages({
   formData,
   onChange,
+  selectedTemplate = null,
   errors = {},
 }) {
   const logoInputRef = useRef(null);
   const bannerInputRef = useRef(null);
   const businessImagesInputRef = useRef(null);
-  const otherImagesInputRef = useRef(null);
+  const replaceBusinessImageInputRef = useRef(null);
+  const [replacingImageId, setReplacingImageId] = useState(null);
+
+  const templateId = selectedTemplate?.id || "template1";
+  const templateBranding = getTemplateBrandingDefaults(templateId);
+
+  const readFilePreview = (file, applyUrl) => {
+    const objectUrl = URL.createObjectURL(file);
+    applyUrl(objectUrl);
+
+    if (file.size <= 1.5 * 1024 * 1024 && typeof FileReader !== "undefined") {
+      const reader = new FileReader();
+      reader.onload = (evt) => {
+        const dataUrl = evt.target?.result;
+        if (dataUrl && typeof dataUrl === "string") {
+          applyUrl(dataUrl);
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+  };
 
   // Logo file upload handler
   const handleLogoUpload = (e) => {
     const file = e.target.files?.[0];
     if (file) {
-      const url = URL.createObjectURL(file);
-      onChange({ logoUrl: url, logoFile: file });
+      readFilePreview(file, (url) => {
+        onChange({ logoUrl: url, logoCleared: false });
+      });
     }
+    e.target.value = "";
   };
 
   const handleRemoveLogo = (e) => {
@@ -34,9 +60,11 @@ export default function Step2BrandingImages({
   const handleBannerUpload = (e) => {
     const file = e.target.files?.[0];
     if (file) {
-      const url = URL.createObjectURL(file);
-      onChange({ bannerUrl: url, bannerFile: file });
+      readFilePreview(file, (url) => {
+        onChange({ bannerUrl: url, bannerCleared: false });
+      });
     }
+    e.target.value = "";
   };
 
   const handleRemoveBanner = (e) => {
@@ -44,46 +72,88 @@ export default function Step2BrandingImages({
     onChange({ bannerUrl: null, bannerFile: null, bannerCleared: true });
   };
 
-  // Business images upload handler
+  // Business images upload handler (add new slots up to 6)
   const handleBusinessImageUpload = (e) => {
     const files = Array.from(e.target.files || []);
     if (!files.length) return;
 
     const currentImages = formData.businessImages || [];
     const availableSlots = 6 - currentImages.length;
-    const newItems = files.slice(0, availableSlots).map((file, idx) => ({
+    const filesToAdd = files.slice(0, availableSlots);
+
+    const newItems = filesToAdd.map((file, idx) => ({
       id: `img-${Date.now()}-${idx}`,
       url: URL.createObjectURL(file),
-      file,
+      label: `Custom Photo ${currentImages.length + idx + 1}`,
+      isDefault: false,
+      isCustom: true,
     }));
 
-    onChange({ businessImages: [...currentImages, ...newItems] });
+    let latestList = [...currentImages, ...newItems];
+    onChange({ businessImages: latestList });
+
+    // Persist small uploads as data URLs so they survive reloads per template
+    filesToAdd.forEach((file, idx) => {
+      const targetId = newItems[idx].id;
+      if (file.size <= 1.5 * 1024 * 1024 && typeof FileReader !== "undefined") {
+        const reader = new FileReader();
+        reader.onload = (evt) => {
+          const dataUrl = evt.target?.result;
+          if (dataUrl && typeof dataUrl === "string") {
+            latestList = latestList.map((img) =>
+              img.id === targetId ? { ...img, url: dataUrl } : img
+            );
+            onChange({ businessImages: latestList });
+          }
+        };
+        reader.readAsDataURL(file);
+      }
+    });
+
+    e.target.value = "";
   };
 
-  const handleRemoveBusinessImage = (idToRemove) => {
+  // Replace a specific business image slot in-place
+  const handleReplaceBusinessImage = (e) => {
+    const file = e.target.files?.[0];
+    if (!file || !replacingImageId) return;
+
+    const targetId = replacingImageId;
+    setReplacingImageId(null);
+
+    readFilePreview(file, (url) => {
+      const currentImages = formData.businessImages || [];
+      onChange({
+        businessImages: currentImages.map((img) =>
+          img.id === targetId
+            ? { ...img, url, isDefault: false, isCustom: true }
+            : img
+        ),
+      });
+    });
+
+    e.target.value = "";
+  };
+
+  const triggerReplaceBusinessImage = (id) => {
+    setReplacingImageId(id);
+    replaceBusinessImageInputRef.current?.click();
+  };
+
+  const handleRemoveBusinessImage = (e, idToRemove) => {
+    e.stopPropagation();
     const currentImages = formData.businessImages || [];
     onChange({
       businessImages: currentImages.filter((img) => img.id !== idToRemove),
     });
   };
 
-  // Other images upload handler
-  const handleOtherImageUpload = (e) => {
-    const files = Array.from(e.target.files || []);
-    if (!files.length) return;
-
-    const currentOthers = formData.otherImages || [];
-    const newItems = files.map((file, idx) => ({
-      id: `other-${Date.now()}-${idx}`,
-      url: URL.createObjectURL(file),
-      name: file.name,
-    }));
-
-    onChange({ otherImages: [...currentOthers, ...newItems] });
-  };
-
   const businessImages = formData.businessImages || [];
   const imageCount = businessImages.length;
+  const effectiveBannerUrl = formData.bannerCleared
+    ? null
+    : formData.bannerUrl || templateBranding.bannerUrl;
+  const isCustomBanner = Boolean(formData.bannerUrl);
 
   return (
     <div className="space-y-6">
@@ -94,7 +164,7 @@ export default function Step2BrandingImages({
             Branding & Images
           </h2>
           <p className="text-xs sm:text-sm text-gray-500 mt-1">
-            Your logo, banner and photos make your website look professional.
+            Your logo, banner and photos below match your chosen template. Click any image to replace it.
           </p>
         </div>
         <span className="text-xs font-semibold text-rose-500 flex-shrink-0">
@@ -113,22 +183,43 @@ export default function Step2BrandingImages({
             <div className="relative">
               <div
                 onClick={() => logoInputRef.current?.click()}
-                className="w-24 h-24 rounded-2xl border border-amber-200 bg-[#fef9c3]/60 flex items-center justify-center overflow-hidden cursor-pointer hover:opacity-90 transition-all shadow-2xs group"
+                className="w-24 h-24 rounded-2xl border border-gray-200 bg-gray-50 flex items-center justify-center overflow-hidden cursor-pointer hover:opacity-90 transition-all shadow-2xs group relative"
               >
                 {formData.logoUrl ? (
                   <img
                     src={formData.logoUrl}
-                    alt="Logo"
+                    alt="Business Logo"
                     className="w-full h-full object-cover"
                   />
                 ) : !formData.logoCleared ? (
-                  <span className="text-2xl font-black text-amber-700 tracking-wider">
-                    {formData.logoInitials || "MC"}
-                  </span>
+                  <div
+                    className="w-full h-full flex flex-col items-center justify-center gap-1.5"
+                    style={{ backgroundColor: templateBranding.logoStyle.ring }}
+                  >
+                    <div
+                      className="w-11 h-11 rounded-full flex items-center justify-center font-black text-base shadow-xs"
+                      style={{
+                        backgroundColor: templateBranding.logoStyle.bg,
+                        color: templateBranding.logoStyle.text,
+                      }}
+                    >
+                      {formData.businessName
+                        ? formData.businessName
+                            .split(" ")
+                            .filter(Boolean)
+                            .slice(0, 2)
+                            .map((w) => w[0].toUpperCase())
+                            .join("")
+                        : templateBranding.logoStyle.initials}
+                    </div>
+                    <span className="text-[9px] font-bold text-gray-700 uppercase tracking-wider">
+                      {templateBranding.logoStyle.label}
+                    </span>
+                  </div>
                 ) : (
                   <div className="flex flex-col items-center justify-center p-2 text-center">
-                    <UploadCloud size={20} className="text-amber-600 mb-1" />
-                    <span className="text-[10px] font-bold text-amber-700">
+                    <UploadCloud size={20} className="text-emerald-600 mb-1" />
+                    <span className="text-[10px] font-bold text-gray-700">
                       Upload
                     </span>
                   </div>
@@ -151,7 +242,7 @@ export default function Step2BrandingImages({
             {/* Helper Text and Trigger */}
             <div className="space-y-1">
               <p className="text-xs text-gray-600 font-normal">
-                Square image, at least 400 × 400 px.
+                Square image, at least 400 × 400 px. Shown in the template navbar header.
               </p>
               <p className="text-xs text-gray-400">
                 PNG, JPG or WEBP, up to 5 MB.
@@ -189,39 +280,30 @@ export default function Step2BrandingImages({
           <div className="relative">
             <div
               onClick={() => bannerInputRef.current?.click()}
-              className="w-full h-36 sm:h-44 rounded-2xl border border-sky-100 bg-[#e0f2fe]/40 overflow-hidden relative cursor-pointer hover:opacity-95 transition-all flex items-center justify-center group"
+              className="w-full h-40 sm:h-48 rounded-2xl border border-gray-200 bg-gray-100 overflow-hidden relative cursor-pointer hover:opacity-95 transition-all flex items-center justify-center group"
             >
-              {formData.bannerUrl ? (
-                <img
-                  src={formData.bannerUrl}
-                  alt="Banner"
-                  className="w-full h-full object-cover"
-                />
-              ) : !formData.bannerCleared ? (
-                /* Default illustration banner matching screenshot */
-                <div className="w-full h-full flex items-center justify-center relative overflow-hidden bg-gradient-to-r from-sky-50 via-teal-50 to-sky-50">
-                  <div className="absolute inset-0 flex items-center justify-center opacity-85">
-                    {/* SVG Graphic Elements Matching Stationery & Gifts */}
-                    <svg viewBox="0 0 600 160" className="w-full h-full max-h-40">
-                      <circle cx="150" cy="110" r="70" fill="#bae6fd" opacity="0.4" />
-                      <circle cx="450" cy="110" r="70" fill="#bae6fd" opacity="0.4" />
-                      {/* Stylized colorful pencil/palette icon */}
-                      <g transform="translate(260, 40)">
-                        <rect x="10" y="25" width="14" height="60" rx="3" fill="#ef4444" />
-                        <rect x="30" y="10" width="14" height="75" rx="3" fill="#eab308" />
-                        <rect x="50" y="15" width="14" height="70" rx="3" fill="#0ea5e9" />
-                        <rect x="70" y="20" width="14" height="65" rx="3" fill="#10b981" />
-                        <path d="M 0 55 C 0 85 95 85 95 55 Z" fill="#b91c1c" />
-                      </g>
-                    </svg>
+              {effectiveBannerUrl ? (
+                <>
+                  <img
+                    src={effectiveBannerUrl}
+                    alt={templateBranding.bannerLabel}
+                    className="w-full h-full object-cover"
+                  />
+                  <div className="absolute inset-0 bg-black/0 group-hover:bg-black/25 transition-colors flex items-center justify-center">
+                    <span className="opacity-0 group-hover:opacity-100 transition-opacity bg-white/95 text-gray-900 text-xs font-bold px-3.5 py-1.5 rounded-full shadow-md flex items-center gap-1.5">
+                      <RefreshCw size={13} />
+                      Replace Hero Banner
+                    </span>
                   </div>
-                  <div className="absolute bottom-2 left-3 bg-white/80 backdrop-blur-xs px-2.5 py-1 rounded-lg text-[11px] font-semibold text-gray-700 shadow-2xs">
-                    Stationery Showcase Banner
+                  <div className="absolute bottom-2.5 left-3 bg-black/70 backdrop-blur-xs px-2.5 py-1 rounded-lg text-[11px] font-semibold text-white shadow-2xs">
+                    {isCustomBanner
+                      ? "Custom Hero Banner · Click to change"
+                      : `${templateBranding.bannerLabel} · Click to replace`}
                   </div>
-                </div>
+                </>
               ) : (
                 <div className="flex flex-col items-center justify-center text-center p-4">
-                  <UploadCloud size={28} className="text-sky-600 mb-1" />
+                  <UploadCloud size={28} className="text-emerald-600 mb-1" />
                   <span className="text-xs font-bold text-gray-700">
                     Click to upload banner
                   </span>
@@ -233,7 +315,7 @@ export default function Step2BrandingImages({
             </div>
 
             {/* Remove Banner Button */}
-            {(!formData.bannerCleared || formData.bannerUrl) && (
+            {effectiveBannerUrl && (
               <button
                 type="button"
                 onClick={handleRemoveBanner}
@@ -253,7 +335,7 @@ export default function Step2BrandingImages({
             />
           </div>
           <p className="text-xs text-gray-400 mt-1.5 font-normal">
-            Recommended size 1440 × 600 px.
+            Recommended size 1440 × 600 px. Displayed as the main hero image on your template.
           </p>
           {errors.banner && (
             <p className="text-xs text-rose-500 font-medium mt-1">
@@ -264,89 +346,80 @@ export default function Step2BrandingImages({
 
         {/* 3. Business Images (add at least 3, up to 6) */}
         <div>
-          <div className="flex items-center justify-between mb-2">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 mb-2">
             <label className="block text-xs font-bold text-gray-700">
               Business Images <span className="text-rose-500">*</span>{" "}
               <span className="font-normal text-gray-400">
-                (add at least 3, up to 6)
+                (add at least 3, up to 6 — click any photo to replace)
               </span>
             </label>
           </div>
+          {templateId === "template6" && (
+            <p className="text-[11px] text-emerald-700 bg-emerald-50/70 border border-emerald-200/80 rounded-xl px-3 py-2 mb-3">
+              Photos you upload here populate your storefront <strong>Gallery</strong> &amp; <strong>Our Story</strong> strip automatically. You can also add or manage dedicated Our Story &amp; Gallery photos in Step 5 or your Store Admin Panel.
+            </p>
+          )}
 
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3.5">
-            {businessImages.map((imgItem) => (
-              <div
-                key={imgItem.id}
-                className="relative h-24 rounded-2xl overflow-hidden border border-gray-200/90 shadow-2xs group bg-white flex items-center justify-center"
-              >
-                {imgItem.url ? (
-                  <img
-                    src={imgItem.url}
-                    alt="Business Photo"
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  /* Stylized Graphic Previews Matching Screenshot */
-                  <div
-                    className={`w-full h-full flex items-center justify-center p-2 ${
-                      imgItem.type === "stationery-1"
-                        ? "bg-[#ecfdf5]"
-                        : imgItem.type === "stationery-2"
-                        ? "bg-[#fefce8]"
-                        : imgItem.type === "stationery-3"
-                        ? "bg-[#f0f9ff]"
-                        : "bg-[#fff1f2]"
-                    }`}
-                  >
-                    {imgItem.type === "stationery-1" && (
-                      <div className="w-12 h-6 flex flex-col justify-between">
-                        <div className="h-2.5 w-full bg-emerald-500 rounded-sm" />
-                        <div className="h-2.5 w-full bg-amber-400 rounded-sm" />
-                      </div>
-                    )}
-                    {imgItem.type === "stationery-2" && (
-                      <div className="w-8 h-10 border-2 border-amber-400 bg-white rounded flex flex-col justify-center px-1.5 space-y-1">
-                        <div className="h-0.5 bg-gray-300 w-full rounded" />
-                        <div className="h-0.5 bg-gray-300 w-4/5 rounded" />
-                        <div className="h-0.5 bg-gray-300 w-full rounded" />
-                      </div>
-                    )}
-                    {imgItem.type === "stationery-3" && (
-                      <div className="w-10 h-10 rounded-full bg-amber-200/80 flex items-center justify-center relative">
-                        <span className="w-1.5 h-1.5 rounded-full bg-red-500 absolute top-2 left-2" />
-                        <span className="w-1.5 h-1.5 rounded-full bg-blue-500 absolute top-2 right-2" />
-                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 absolute bottom-2 left-3" />
-                      </div>
-                    )}
-                    {imgItem.type === "stationery-4" && (
-                      <div className="flex items-end gap-1 h-8">
-                        <span className="w-1.5 h-6 bg-red-400 rounded-t" />
-                        <span className="w-1.5 h-8 bg-amber-400 rounded-t" />
-                        <span className="w-1.5 h-7 bg-blue-500 rounded-t" />
-                        <span className="w-1.5 h-6 bg-emerald-400 rounded-t" />
-                      </div>
-                    )}
-                  </div>
-                )}
+            {businessImages.map((imgItem, idx) => {
+              const fallbackImage = templateBranding.businessImages[idx];
+              const displayUrl = imgItem.url || fallbackImage?.url;
+              const slotLabel =
+                imgItem.label || fallbackImage?.label || `Photo ${idx + 1}`;
 
-                {/* Remove button */}
-                <button
-                  type="button"
-                  onClick={() => handleRemoveBusinessImage(imgItem.id)}
-                  title="Remove image"
-                  className="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-white/95 border border-gray-200 text-gray-400 hover:text-gray-700 flex items-center justify-center shadow-xs cursor-pointer transition-colors"
+              return (
+                <div
+                  key={imgItem.id}
+                  onClick={() => triggerReplaceBusinessImage(imgItem.id)}
+                  className="relative h-28 rounded-2xl overflow-hidden border border-gray-200/90 shadow-2xs group bg-gray-100 flex items-center justify-center cursor-pointer"
                 >
-                  <X size={11} className="stroke-[2.5]" />
-                </button>
-              </div>
-            ))}
+                  {displayUrl ? (
+                    <img
+                      src={displayUrl}
+                      alt={slotLabel}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <div className="flex flex-col items-center justify-center text-gray-400 text-xs">
+                      <UploadCloud size={18} className="mb-1" />
+                      <span>Upload</span>
+                    </div>
+                  )}
+
+                  {/* Hover Replace Overlay */}
+                  <div className="absolute inset-0 bg-black/0 group-hover:bg-black/35 transition-colors flex items-center justify-center">
+                    <span className="opacity-0 group-hover:opacity-100 transition-opacity bg-white/95 text-gray-900 text-[10px] font-bold px-2.5 py-1 rounded-full shadow-sm flex items-center gap-1">
+                      <RefreshCw size={10} />
+                      Replace
+                    </span>
+                  </div>
+
+                  {/* Template Slot Label */}
+                  <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/75 via-black/40 to-transparent px-2 py-1.5 pointer-events-none">
+                    <p className="text-[10px] font-semibold text-white truncate">
+                      {slotLabel}
+                    </p>
+                  </div>
+
+                  {/* Remove button */}
+                  <button
+                    type="button"
+                    onClick={(e) => handleRemoveBusinessImage(e, imgItem.id)}
+                    title="Remove image"
+                    className="absolute top-1.5 right-1.5 z-10 w-5 h-5 rounded-full bg-white/95 border border-gray-200 text-gray-400 hover:text-gray-700 flex items-center justify-center shadow-xs cursor-pointer transition-colors"
+                  >
+                    <X size={11} className="stroke-[2.5]" />
+                  </button>
+                </div>
+              );
+            })}
 
             {/* Add Image Slot (if < 6) */}
             {imageCount < 6 && (
               <button
                 type="button"
                 onClick={() => businessImagesInputRef.current?.click()}
-                className="h-24 rounded-2xl border-2 border-dashed border-gray-200 hover:border-emerald-500 hover:bg-emerald-50/20 text-gray-400 hover:text-emerald-700 flex flex-col items-center justify-center gap-1 transition-all cursor-pointer group"
+                className="h-28 rounded-2xl border-2 border-dashed border-gray-200 hover:border-emerald-500 hover:bg-emerald-50/20 text-gray-400 hover:text-emerald-700 flex flex-col items-center justify-center gap-1 transition-all cursor-pointer group"
               >
                 <Plus size={18} className="group-hover:scale-110 transition-transform" />
                 <span className="text-xs font-bold text-gray-600 group-hover:text-emerald-700">
@@ -363,6 +436,13 @@ export default function Step2BrandingImages({
               onChange={handleBusinessImageUpload}
               className="hidden"
             />
+            <input
+              ref={replaceBusinessImageInputRef}
+              type="file"
+              accept="image/*"
+              onChange={handleReplaceBusinessImage}
+              className="hidden"
+            />
           </div>
 
           <div className="mt-2.5 flex items-center justify-between">
@@ -376,65 +456,7 @@ export default function Step2BrandingImages({
             )}
           </div>
         </div>
-
-        {/* 4. Other Images (optional) */}
-        <div>
-          <label className="block text-xs font-bold text-gray-700 mb-2">
-            Other Images <span className="font-normal text-gray-400">(optional)</span>
-          </label>
-          <div
-            onClick={() => otherImagesInputRef.current?.click()}
-            className="w-full py-6 px-4 rounded-2xl border-2 border-dashed border-gray-200 hover:border-emerald-500 bg-gray-50/40 hover:bg-emerald-50/20 text-center cursor-pointer transition-all flex flex-col items-center justify-center group"
-          >
-            <UploadCloud
-              size={24}
-              className="text-gray-400 group-hover:text-emerald-600 transition-colors mb-2"
-            />
-            <p className="text-xs font-bold text-[#15803d] group-hover:underline">
-              Click to upload <span className="text-gray-500 font-normal">or drag and drop</span>
-            </p>
-            <p className="text-[11px] text-gray-400 mt-1">
-              PNG, JPG or WEBP, up to 5 MB
-            </p>
-
-            <input
-              ref={otherImagesInputRef}
-              type="file"
-              accept="image/*"
-              multiple
-              onChange={handleOtherImageUpload}
-              className="hidden"
-            />
-          </div>
-
-          {/* List of other uploaded images if any */}
-          {formData.otherImages?.length > 0 && (
-            <div className="mt-2 flex flex-wrap gap-2">
-              {formData.otherImages.map((img) => (
-                <span
-                  key={img.id}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-gray-100 text-xs text-gray-700 font-medium"
-                >
-                  <span className="truncate max-w-[150px]">{img.name || "Image"}</span>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onChange({
-                        otherImages: formData.otherImages.filter((i) => i.id !== img.id),
-                      });
-                    }}
-                    className="text-gray-400 hover:text-gray-600 cursor-pointer"
-                  >
-                    <X size={12} />
-                  </button>
-                </span>
-              ))}
-            </div>
-          )}
-        </div>
       </div>
     </div>
   );
 }
-

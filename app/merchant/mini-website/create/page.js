@@ -8,6 +8,13 @@ import { ChevronRight } from "lucide-react";
 import MerchantNavbar from "../../MerchantNavbar";
 import MerchantFooter from "../../MerchantFooter";
 import { getTemplatePreviewData } from "../../templates/components/templatesPreviewConfig";
+import {
+  getTemplateFormDefaults,
+  loadTemplateDraft,
+  saveTemplateDraft,
+  resolveBusinessImagesForTemplate,
+  resolveProductsForTemplate,
+} from "../../templates/utils/templateBrandingDefaults";
 
 import FormSidebar, { FORM_STEPS } from "./components/FormSidebar";
 import FormNavigationButtons from "./components/FormNavigationButtons";
@@ -15,12 +22,9 @@ import Step1BusinessInfo from "./components/Step1BusinessInfo";
 import Step2BrandingImages from "./components/Step2BrandingImages";
 import Step3SocialMedia from "./components/Step3SocialMedia";
 import Step4ProductsServices from "./components/Step4ProductsServices";
-import Step5OffersDeals from "./components/Step5OffersDeals";
 import StepTemplateCustomization from "./components/StepTemplateCustomization";
 import Step6WebsiteDomain from "./components/Step6WebsiteDomain";
 import PreviewSubmissionModal from "./components/PreviewSubmissionModal";
-
-const STORAGE_KEY = "mini_website_form_draft_v1";
 
 /**
  * Inner component wrapped in Suspense for useSearchParams
@@ -45,182 +49,77 @@ function CreateWebsiteForm() {
     getTemplatePreviewData(templateParam)
   );
 
-  // Form State
-  const [formData, setFormData] = useState({
-    businessName: "Mahalakshmi Chembers",
-    category: "Stationery & Gifts",
-    businessDescription:
-      "Stationery, art supplies and gifts for students, offices and artists. Trusted in Kolhapur since 2012.",
-    contactNumber: "+91 98765 43210",
-    whatsappNumber: "+91 98765 43210",
-    email: "hello@mahalakshmichembers.in",
-    workingHours: "Mon - Sat: 10:00 AM - 8:00 PM",
-    address: "124 Market Road, Near Bus Stand, Kolhapur",
-    location: "Laxmipuri, Kolhapur",
-
-    // Step 2
-    logoUrl: null,
-    logoCleared: false,
-    logoInitials: "MC",
-    bannerUrl: null,
-    bannerCleared: false,
-    businessImages: [
-      { id: "img-1", url: "", type: "stationery-1" },
-      { id: "img-2", url: "", type: "stationery-2" },
-      { id: "img-3", url: "", type: "stationery-3" },
-      { id: "img-4", url: "", type: "stationery-4" },
-    ],
-    otherImages: [],
-
-    // Step 3
-    socialMedia: {
-      instagram: "instagram.com/mahalakshmichembers",
-      facebook: "facebook.com/mahalakshmichembers",
-      youtube: "https://youtube.com/@yourchannel",
-      otherLink: "https://www.mahalakshmichembers.in",
-      customLinks: [],
-    },
-
-    // Step 4
-    products: [
-      {
-        id: "prod-1",
-        name: "Pencil Cup Set",
-        description: "Desk pencil cup with 6 colour pencils",
-        price: "149",
-        iconType: "cup",
-        imageUrl: null,
-      },
-      {
-        id: "prod-2",
-        name: "Premium Notebook",
-        description: "A5 hardbound, 200 ruled pages",
-        price: "120",
-        iconType: "notebook",
-        imageUrl: null,
-      },
-      {
-        id: "prod-3",
-        name: "Watercolour Palette",
-        description: "24-colour set with brush",
-        price: "399",
-        iconType: "palette",
-        imageUrl: null,
-      },
-    ],
-
-    // Step 5
-    offers: [
-      {
-        id: "off-1",
-        title: "Festival Sale",
-        description: "Flat 20% off on notebooks and art supplies",
-        validity: "Valid till 15 Nov 2026",
-        iconType: "tag",
-        imageUrl: null,
-      },
-      {
-        id: "off-2",
-        title: "Independence Sale",
-        description: "Buy 2 get 1 free on all pens and pencils",
-        validity: "Valid till 31 Dec 2026",
-        iconType: "gift",
-        imageUrl: null,
-      },
-    ],
-
-    // Step 6: Template Customization
-    templateCustomization: {
-      heroHeadline: "Jumbo Stationary",
-      heroBtnText: "Explore All Our Products",
-      highlight1Title: "10,000+ Customers",
-      highlight1Desc: "Providing reliable products for your everyday needs.",
-      highlight2Title: "Best Quality",
-      highlight2Desc: "Find all your stationary needs in one place with best quality.",
-      storyTitle: "Where Every Cup Tells a Story",
-      storyImageUrl: null,
-      storyText1:
-        "Immerse yourself in our collection and discover the joy of creating your best work with Jumbo Stationary. Let us fuel your creativity. Every product we make is crafted with premium quality materials, and a commitment to excellence.",
-      storyText2:
-        'When you put pen to paper, it gives you peace of mind. Let your ideas flow freely, with a trusted brand behind you, and a world of imagination ahead. Discover why "Jumbo" is a name you can trust, with quality in your hand.',
-      testimonialQuote:
-        '"Highly recommended stationary store in town. Best quality products, wide selection, and great service. I\'ve found everything I needed for my artwork!"',
-      testimonialImageUrl: null,
-    },
-
-    // Step 7: Website / Domain
-    domainType: "subdomain",
-    subdomain: "mahalakshmi",
-    customDomain: "",
-  });
+  // Form State (initialized dynamically per selected template)
+  const [formData, setFormData] = useState(() =>
+    getTemplateFormDefaults(templateParam)
+  );
 
   const [errors, setErrors] = useState({});
   const [showSuccessModal, setShowSuccessModal] = useState(false);
 
-  // Load saved draft and template on mount
+  // Load saved draft isolated to the active template
   useEffect(() => {
     if (typeof window !== "undefined") {
       try {
-        const savedDraft = localStorage.getItem(STORAGE_KEY);
-        if (savedDraft) {
-          const parsed = JSON.parse(savedDraft);
-          setFormData((prev) => ({
-            ...prev,
-            ...parsed,
-            templateCustomization: {
-              ...prev.templateCustomization,
-              ...(parsed.templateCustomization || {}),
-            },
-          }));
+        const explicitTemplateParam = searchParams.get("template");
+        let activeTemplateId = explicitTemplateParam || "template1";
+
+        if (explicitTemplateParam) {
+          const t = getTemplatePreviewData(explicitTemplateParam);
+          if (t) {
+            setSelectedTemplate(t);
+            try {
+              localStorage.setItem("selected_template", JSON.stringify(t));
+            } catch {}
+          }
+        } else {
+          const storedTemplate = localStorage.getItem("selected_template");
+          if (storedTemplate) {
+            const parsedTemplate = JSON.parse(storedTemplate);
+            if (parsedTemplate && parsedTemplate.id) {
+              setSelectedTemplate(parsedTemplate);
+              activeTemplateId = parsedTemplate.id;
+            }
+          }
         }
 
-        const storedTemplate = localStorage.getItem("selected_template");
-        if (storedTemplate) {
-          const parsedTemplate = JSON.parse(storedTemplate);
-          if (parsedTemplate && parsedTemplate.id) {
-            setSelectedTemplate(parsedTemplate);
-          }
-        } else if (templateParam) {
-          const t = getTemplatePreviewData(templateParam);
-          if (t) setSelectedTemplate(t);
+        const freshDefaults = getTemplateFormDefaults(activeTemplateId);
+        const savedDraft = loadTemplateDraft(activeTemplateId);
+
+        if (savedDraft) {
+          setFormData({
+            ...freshDefaults,
+            ...savedDraft,
+            _templateId: activeTemplateId,
+            businessImages: resolveBusinessImagesForTemplate(
+              activeTemplateId,
+              savedDraft.businessImages
+            ),
+            products: resolveProductsForTemplate(
+              activeTemplateId,
+              savedDraft.products
+            ),
+            templateCustomization: {
+              ...freshDefaults.templateCustomization,
+              ...(savedDraft.templateCustomization || {}),
+            },
+          });
+        } else {
+          setFormData(freshDefaults);
         }
       } catch (err) {
-        console.warn("Failed restoring form draft:", err);
+        console.warn("Failed restoring form state:", err);
       }
     }
-  }, [templateParam]);
+  }, [searchParams]);
 
-  // Sync template attributes if user chose another template
-  useEffect(() => {
-    if (selectedTemplate) {
-      setFormData((prev) => {
-        // If untouched or changing template, adopt template title & store name
-        const storeName = selectedTemplate.storeName || selectedTemplate.title;
-        const sub = (selectedTemplate.domain || "shop.ajubaju.com")
-          .replace(".ajubaju.com", "")
-          .replace(/[^a-z0-9-]/gi, "")
-          .toLowerCase();
-
-        return {
-          ...prev,
-          businessName: prev.businessName || storeName,
-          category: prev.category || selectedTemplate.title,
-          subdomain: prev.subdomain || sub,
-        };
-      });
-    }
-  }, [selectedTemplate]);
-
-  // Update Form Data
+  // Update Form Data (saved strictly under the active template's draft key)
   const handleDataChange = (updates) => {
+    const activeTemplateId =
+      selectedTemplate?.id || searchParams.get("template") || "template1";
     setFormData((prev) => {
-      const nextData = { ...prev, ...updates };
-      // Save draft automatically
-      if (typeof window !== "undefined") {
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(nextData));
-        } catch (err) {}
-      }
+      const nextData = { ...prev, ...updates, _templateId: activeTemplateId };
+      saveTemplateDraft(activeTemplateId, nextData);
       return nextData;
     });
 
@@ -232,17 +131,6 @@ function CreateWebsiteForm() {
         updatedKeys.forEach((k) => delete nextErr[k]);
         return nextErr;
       });
-    }
-  };
-
-  // Explicit Save Draft handler
-  const handleSaveDraft = () => {
-    if (typeof window !== "undefined") {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(formData));
-      } catch (err) {
-        console.warn("Error saving draft:", err);
-      }
     }
   };
 
@@ -269,11 +157,11 @@ function CreateWebsiteForm() {
       if (!data.products || data.products.length === 0) return false;
       return true;
     }
-    if (stepNumber === 7) {
+    if (stepNumber === 6) {
       if (!data.subdomain?.trim()) return false;
       return true;
     }
-    return true; // Steps 3, 5, 6 are optional or pre-filled with defaults
+    return true; // Steps 3, 5 are optional or pre-filled with defaults
   };
 
   // Validation rules per step with error state mutation
@@ -331,14 +219,12 @@ function CreateWebsiteForm() {
       }
     }
 
-    // Step 5 is optional as per design
+    // Step 5: Template Customization (Pre-filled with defaults)
 
-    // Step 6: Template Customization (Pre-filled with defaults)
-
-    // Step 7: Website / Domain
-    if (stepNumber === 7) {
+    // Step 6: Website / Domain
+    if (stepNumber === 6) {
       if (!formData.subdomain?.trim()) {
-        errs.subdomain = "Please enter a subdomain.";
+        errs.subdomain = "Please enter a store URL slug.";
       }
     }
 
@@ -362,9 +248,9 @@ function CreateWebsiteForm() {
       setErrors({});
       window.scrollTo({ top: 0, behavior: "smooth" });
     } else {
-      // Final submission on Step 7 ("Preview Website")
-      // Validate all required steps: 1 (Business Info), 2 (Branding), 4 (Products), 7 (Domain)
-      const requiredSteps = [1, 2, 4, 7];
+      // Final submission on Step 6 ("Preview Website")
+      // Validate all required steps: 1 (Business Info), 2 (Branding), 4 (Products), 6 (Domain)
+      const requiredSteps = [1, 2, 4, 6];
       for (const stepNum of requiredSteps) {
         const isValid = validateStep(stepNum);
         if (!isValid) {
@@ -377,7 +263,7 @@ function CreateWebsiteForm() {
 
       // Mark all required steps as completed
       setCompletedSteps((prev) => {
-        const updated = new Set([...prev, 1, 2, 4, 7]);
+        const updated = new Set([...prev, 1, 2, 4, 6]);
         return Array.from(updated);
       });
 
@@ -449,7 +335,13 @@ function CreateWebsiteForm() {
               Mini Website
             </Link>
             <ChevronRight size={13} className="text-gray-400 stroke-[2.5]" />
-            <span className="text-gray-500">Create Website</span>
+            <button
+              type="button"
+              onClick={() => handleStepClick(1)}
+              className="hover:text-gray-900 transition-colors cursor-pointer"
+            >
+              Create Website
+            </button>
             <ChevronRight size={13} className="text-gray-400 stroke-[2.5]" />
             <span className="text-gray-900 font-bold truncate">
               {activeStepMeta.title}
@@ -485,6 +377,7 @@ function CreateWebsiteForm() {
                 <Step1BusinessInfo
                   formData={formData}
                   onChange={handleDataChange}
+                  selectedTemplate={selectedTemplate}
                   errors={errors}
                 />
               )}
@@ -493,6 +386,7 @@ function CreateWebsiteForm() {
                 <Step2BrandingImages
                   formData={formData}
                   onChange={handleDataChange}
+                  selectedTemplate={selectedTemplate}
                   errors={errors}
                 />
               )}
@@ -501,6 +395,7 @@ function CreateWebsiteForm() {
                 <Step3SocialMedia
                   formData={formData}
                   onChange={handleDataChange}
+                  selectedTemplate={selectedTemplate}
                   errors={errors}
                 />
               )}
@@ -509,19 +404,12 @@ function CreateWebsiteForm() {
                 <Step4ProductsServices
                   formData={formData}
                   onChange={handleDataChange}
+                  selectedTemplate={selectedTemplate}
                   errors={errors}
                 />
               )}
 
               {currentStep === 5 && (
-                <Step5OffersDeals
-                  formData={formData}
-                  onChange={handleDataChange}
-                  errors={errors}
-                />
-              )}
-
-              {currentStep === 6 && (
                 <StepTemplateCustomization
                   formData={formData}
                   onChange={handleDataChange}
@@ -530,7 +418,7 @@ function CreateWebsiteForm() {
                 />
               )}
 
-              {currentStep === 7 && (
+              {currentStep === 6 && (
                 <Step6WebsiteDomain
                   formData={formData}
                   onChange={handleDataChange}
@@ -544,7 +432,6 @@ function CreateWebsiteForm() {
                 totalSteps={FORM_STEPS.length}
                 onBack={handleBack}
                 onNext={handleNext}
-                onSaveDraft={handleSaveDraft}
               />
             </div>
           </div>

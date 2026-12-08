@@ -152,11 +152,11 @@ export const TEMPLATES_DATA = [
   {
     id: "template6",
     templateNumber: 6,
-    title: "Bakery & Full Website",
-    subtitle: "6 Pages • Rich & Complete",
+    title: "Full Storefront + Admin Panel",
+    subtitle: "6 Pages + Admin Panel • Fits Any Business",
     price: 4499,
     priceFormatted: "₹4,499",
-    bestFor: ["Bakeries & sweet shops", "Catering businesses", "Stores with a full catalogue"],
+    bestFor: ["Any retail or service store", "Boutiques, Salons & Cafes", "Bakeries & Sweet Shops"],
     moreCount: 2,
     previewUrl: "/merchant/templates/template6",
     theme: {

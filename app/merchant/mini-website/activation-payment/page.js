@@ -24,8 +24,10 @@ import {
 
 import MerchantNavbar from "../../MerchantNavbar";
 import MerchantFooter from "../../MerchantFooter";
-
-const DRAFT_KEY = "mini_website_form_draft_v1";
+import {
+  getTemplateFormDefaults,
+  loadTemplateDraft,
+} from "../../templates/utils/templateBrandingDefaults";
 
 function ActivationPaymentContent() {
   const router = useRouter();
@@ -50,14 +52,16 @@ function ActivationPaymentContent() {
   useEffect(() => {
     if (typeof window !== "undefined") {
       try {
-        const raw = localStorage.getItem(DRAFT_KEY);
-        if (raw) setFormData(JSON.parse(raw));
-
         const storedTemplate = localStorage.getItem("selected_template");
-        if (storedTemplate) setSelectedTemplate(JSON.parse(storedTemplate));
+        const parsedTemplate = storedTemplate ? JSON.parse(storedTemplate) : null;
+        if (parsedTemplate) setSelectedTemplate(parsedTemplate);
+
+        const activeId = searchParams.get("template") || parsedTemplate?.id || "template1";
+        const draft = loadTemplateDraft(activeId);
+        setFormData(draft || getTemplateFormDefaults(activeId));
       } catch (e) {}
     }
-  }, []);
+  }, [searchParams]);
 
   useEffect(() => {
     const ticker = setInterval(() => {
@@ -76,7 +80,7 @@ function ActivationPaymentContent() {
   const subdomain =
     formData?.domainType === "custom" && formData?.customDomain
       ? formData.customDomain
-      : `${formData?.subdomain || "mahalakshmi"}.ajubaju.com`;
+      : `ajubaju.co.in/${formData?.subdomain || "mahalakshmi"}`;
   const vpa = formData?.whatsappNumber
     ? `${formData.whatsappNumber.replace(/[^0-9]/g, "")}@okaxis`
     : "mahalakshmi@okaxis";
@@ -102,7 +106,7 @@ function ActivationPaymentContent() {
   return (
     <div className="min-h-screen bg-[#f8fafc] text-gray-900 font-sans flex flex-col justify-between selection:bg-[#0e623b] selection:text-white">
       {/* 1. Global Navigation */}
-      <MerchantNavbar activeKey="dashboard" />
+      <MerchantNavbar isLayoutNavbar={false} />
 
       {/* 2. Top Header Bar */}
       <div className="w-full bg-white border-b border-gray-200/90 shadow-2xs">
@@ -188,7 +192,7 @@ function ActivationPaymentContent() {
                     </div>
                     <div>
                       <p className="font-bold text-gray-900">Processing Fee</p>
-                      <p className="text-gray-400 text-[11px]">₹824 Paid · TXN_884920</p>
+                      <p className="text-gray-400 text-[11px]">₹589 Paid · TXN_884920</p>
                     </div>
                   </div>
 
@@ -402,7 +406,7 @@ function ActivationPaymentContent() {
                   <div>
                     <p className="font-bold text-emerald-900">Previous Phase Settled &amp; Verified</p>
                     <p className="text-[11px] text-emerald-800 leading-relaxed mt-0.5">
-                      Initial Processing Fee of ₹824 previously credited and settled on 14 May (Reference: TXN_884920194820). This balance is separate and is not billed again.
+                      Initial Processing Fee of ₹589 previously credited and settled on 14 May (Reference: TXN_884920194820). This balance is separate and is not billed again.
                     </p>
                   </div>
                 </div>
@@ -535,7 +539,7 @@ function ActivationPaymentContent() {
                       </div>
                       <div>
                         <p className="font-bold text-gray-900">Processing Fee Settlement</p>
-                        <p className="text-gray-400 text-[11px]">₹824 Settled (Txn #8841)</p>
+                        <p className="text-gray-400 text-[11px]">₹589 Settled (Txn #8841)</p>
                       </div>
                     </div>
 
@@ -608,7 +612,7 @@ function ActivationPaymentContent() {
                     href="tel:18004194656"
                     className="w-full inline-flex items-center justify-between p-2.5 rounded-xl bg-gray-50 border border-gray-200 hover:bg-gray-100 text-gray-900 font-bold text-xs transition-colors"
                   >
-                    <span>1800-419-GOLO</span>
+                    <span>1800-419-AJUBAJU</span>
                     <span className="text-[10px] text-emerald-700 uppercase font-semibold">TOLL FREE 📞</span>
                   </a>
                 </div>
@@ -675,7 +679,7 @@ function ActivationPaymentContent() {
                   <div className="bg-emerald-50/70 border border-emerald-200 rounded-xl p-3 flex items-center gap-2 text-xs text-emerald-900">
                     <CheckCircle2 size={14} className="text-emerald-700 shrink-0" />
                     <span>
-                      <strong>Previously Credited:</strong> Processing Fee of ₹824 (Settled &amp; Non-Refundable). Not charged again in this invoice.
+                      <strong>Previously Credited:</strong> Processing Fee of ₹589 (Settled &amp; Non-Refundable). Not charged again in this invoice.
                     </span>
                   </div>
 
@@ -775,7 +779,7 @@ function ActivationPaymentContent() {
                 <div className="border-t border-gray-100 pt-3 flex items-center justify-between text-[11px] text-gray-400 font-medium">
                   <span>PCI-DSS Level 1 Compliant</span>
                   <span>256-Bit AES Bank Grade Encryption</span>
-                  <span className="font-mono">GOLO GATEWAY ENGINE v4.2</span>
+                  <span className="font-mono">AJUBAJU GATEWAY ENGINE v4.2</span>
                 </div>
               </div>
             </div>

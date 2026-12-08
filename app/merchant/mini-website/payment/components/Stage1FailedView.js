@@ -24,10 +24,10 @@ import {
  */
 export default function Stage1FailedView({
   orderRef = "ORD-2026-98142",
-  subdomain = "mahalakshmi.ajubaju.com",
+  subdomain = "ajubaju.co.in/mahalakshmi",
   merchantName = "Mahalakshmi Silks & Sarees",
   category = "Retail Fashion & Handloom",
-  amountFormatted = "₹824",
+  amountFormatted = "₹589",
   onRetry,
   onSelectAnotherMode,
   onBack,
@@ -228,19 +228,15 @@ export default function Stage1FailedView({
             <div className="space-y-2 text-xs">
               <div className="flex justify-between text-gray-600">
                 <span>Website Request Setup</span>
-                <span className="font-semibold text-gray-900">₹500.00</span>
+                <span className="font-semibold text-gray-900">₹499.00</span>
               </div>
               <div className="flex justify-between text-gray-600">
-                <span>Domain Allocation &amp; SSL (1 yr)</span>
-                <span className="font-semibold text-gray-900">₹198.31</span>
-              </div>
-              <div className="flex justify-between text-gray-600">
-                <span>Catalog Cloud Hosting</span>
+                <span>AjuBaju Store Address &amp; Hosting</span>
                 <span className="font-semibold text-emerald-700">₹0.00 (Free)</span>
               </div>
               <div className="flex justify-between text-gray-600">
                 <span>GST (18% Integrated)</span>
-                <span className="font-semibold text-gray-900">₹125.69</span>
+                <span className="font-semibold text-gray-900">₹90.00</span>
               </div>
             </div>
 
@@ -311,7 +307,7 @@ export default function Stage1FailedView({
               <div className="bg-gray-50 rounded-xl p-3 border border-gray-200 flex items-center justify-between text-xs">
                 <div className="flex items-center gap-2">
                   <Headphones size={15} className="text-gray-500" />
-                  <span className="font-bold text-gray-900">Merchant Desk: 1800-425-GOLO</span>
+                  <span className="font-bold text-gray-900">Merchant Desk: 1800-425-AJUBAJU</span>
                 </div>
                 <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">
                   24/7 Available

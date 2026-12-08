@@ -40,7 +40,7 @@ export default function Step6WebsiteDomain({
 
       {/* Domain Options */}
       <div className="space-y-3.5">
-        {/* Dedicated GOLO Subdomain */}
+        {/* Dedicated AjuBaju Store Address */}
         <div
           className="rounded-2xl p-5 bg-white border-2 border-[#15803d] shadow-sm transition-all"
         >
@@ -55,29 +55,29 @@ export default function Step6WebsiteDomain({
             <div className="flex-1">
               <div className="flex items-center gap-2">
                 <h3 className="text-sm sm:text-base font-bold text-gray-900">
-                  GOLO Subdomain
+                  AjuBaju Website Address
                 </h3>
                 <span className="bg-emerald-50 text-[#15803d] text-[10px] font-extrabold px-2 py-0.5 rounded uppercase border border-emerald-200">
                   Included
                 </span>
               </div>
               <p className="text-xs text-gray-500 mt-0.5 font-normal">
-                Free and instant. Your storefront goes live on a high-speed GOLO address.
+                Free and instant. Your storefront goes live on a high-speed AjuBaju address.
               </p>
 
-              {/* Subdomain Input Group */}
+              {/* Store URL Slug Input Group */}
               <div className="mt-3 max-w-md">
                 <div className="flex rounded-xl border border-gray-200 overflow-hidden focus-within:border-emerald-600 focus-within:ring-2 focus-within:ring-emerald-50 transition-all bg-white">
+                  <span className="bg-gray-100 text-gray-600 font-medium text-xs sm:text-sm px-3.5 py-2 border-r border-gray-200 flex items-center select-none">
+                    ajubaju.co.in/
+                  </span>
                   <input
                     type="text"
                     value={subdomain}
                     onChange={handleSubdomainChange}
-                    placeholder="yourshop"
+                    placeholder="your-store-name"
                     className="px-3.5 py-2 text-sm text-gray-900 focus:outline-none flex-1 min-w-0"
                   />
-                  <span className="bg-gray-100 text-gray-600 font-medium text-xs sm:text-sm px-3.5 py-2 border-l border-gray-200 flex items-center select-none">
-                    .ajubaju.com
-                  </span>
                 </div>
 
                 {/* Availability status */}
@@ -85,7 +85,7 @@ export default function Step6WebsiteDomain({
                   <p className="text-xs font-semibold text-emerald-700 flex items-center gap-1.5 mt-2">
                     <Check size={14} className="stroke-[3]" />
                     <span>
-                      {subdomain}.ajubaju.com is available
+                      ajubaju.co.in/{subdomain} is available
                     </span>
                   </p>
                 )}
@@ -134,25 +134,7 @@ export default function Step6WebsiteDomain({
             <span className="text-sm font-bold text-gray-900">₹499</span>
           </div>
 
-          {/* Row 2: GOLO Subdomain Charge */}
-          <div className="px-5 py-3.5 flex items-start justify-between gap-4">
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="text-sm font-bold text-gray-900">
-                  GOLO Subdomain Charge
-                </span>
-                <span className="bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-medium px-2 py-0.5 rounded-full">
-                  1-Yr Subdomain
-                </span>
-              </div>
-              <p className="text-xs text-gray-500 mt-0.5 font-normal">
-                1-Year cloud DNS hosting reservation & wildcard SSL certificate on ajubaju.com.
-              </p>
-            </div>
-            <span className="text-sm font-bold text-gray-900">₹199</span>
-          </div>
-
-          {/* Row 3: GST */}
+          {/* Row 2: GST */}
           <div className="px-5 py-3.5 flex items-start justify-between gap-4">
             <div>
               <span className="text-sm font-bold text-gray-900">
@@ -162,10 +144,10 @@ export default function Step6WebsiteDomain({
                 Statutory Government Levy @ 18%
               </p>
             </div>
-            <span className="text-sm font-bold text-gray-900">₹126</span>
+            <span className="text-sm font-bold text-gray-900">₹90</span>
           </div>
 
-          {/* Row 4: Total Summary Bar */}
+          {/* Row 3: Total Summary Bar */}
           <div className="px-5 py-4 bg-sky-50/70 border-t border-sky-100 flex items-center justify-between">
             <div>
               <p className="text-sm font-bold text-sky-950">
@@ -176,7 +158,7 @@ export default function Step6WebsiteDomain({
               </p>
             </div>
             <span className="text-xl font-extrabold text-[#15803d]">
-              ₹824
+              ₹589
             </span>
           </div>
         </div>
@@ -187,7 +169,7 @@ export default function Step6WebsiteDomain({
         <Info size={17} className="text-sky-600 mt-0.5 flex-shrink-0" />
         <div className="text-xs text-gray-600 space-y-1 font-normal leading-relaxed">
           <p>
-            Your website is published on your dedicated GOLO subdomain after payment, review and approval.
+            Your website is published on your dedicated AjuBaju address after payment, review and approval.
           </p>
           <p>
             Template Fee (₹1,999) is <strong className="font-bold text-gray-800">NOT charged now</strong>. It will only be payable after your Mini Website is fully built and ready for launch.

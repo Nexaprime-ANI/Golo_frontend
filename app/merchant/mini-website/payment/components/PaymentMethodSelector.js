@@ -19,7 +19,7 @@ import DynamicQRCode from "./DynamicQRCode";
 export default function PaymentMethodSelector({
   selectedMode = "upi",
   onChangeMode,
-  amountFormatted = "₹824.00",
+  amountFormatted = "₹589.00",
   vpa = "mahalakshmi.retail@oksbi",
   merchantName = "Mahalakshmi Commercials",
   className = "",
@@ -180,7 +180,7 @@ export default function PaymentMethodSelector({
               </div>
 
               <DynamicQRCode
-                amount="824.00"
+                amount={amountFormatted.replace(/[^0-9.]/g, "") || "589.00"}
                 upiId={upiIdInput}
                 merchantName={merchantName}
               />

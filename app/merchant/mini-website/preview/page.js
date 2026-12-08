@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, Suspense } from "react";
+import React, { useState, useEffect, useRef, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
@@ -19,6 +19,8 @@ import {
   Minimize2,
   Monitor,
   Smartphone,
+  Globe,
+  SlidersHorizontal,
 } from "lucide-react";
 
 import MerchantNavbar from "../../MerchantNavbar";
@@ -28,9 +30,12 @@ import PreviewToggle from "../../templates/components/PreviewToggle";
 import TemplateWebsitePreview from "../../templates/components/TemplateWebsitePreview";
 import { getTemplatePreviewData } from "../../templates/components/templatesPreviewConfig";
 import { mapFormDataToTemplateSchema } from "../../templates/utils/templateDataMapper";
+import {
+  getTemplateFormDefaults,
+  loadTemplateDraft,
+  saveTemplateDraft,
+} from "../../templates/utils/templateBrandingDefaults";
 import EditDetailsDrawer from "../components/EditDetailsDrawer";
-
-const DRAFT_KEY = "mini_website_form_draft_v1";
 
 function LiveWebsitePreviewContent() {
   const router = useRouter();
@@ -38,15 +43,39 @@ function LiveWebsitePreviewContent() {
   const templateIdParam = searchParams.get("template") || "template1";
 
   const [deviceMode, setDeviceMode] = useState("desktop");
+  const [surfaceMode, setSurfaceMode] = useState(() =>
+    searchParams.get("view") === "admin" && templateIdParam === "template6"
+      ? "admin"
+      : "website"
+  );
   const [formData, setFormData] = useState(null);
   const [selectedTemplate, setSelectedTemplate] = useState(() =>
     getTemplatePreviewData(templateIdParam)
   );
+  const activeTemplateId = selectedTemplate?.id || templateIdParam;
+  const hasAdminPanel = activeTemplateId === "template6";
   const [isProcessingPayment, setIsProcessingPayment] = useState(false);
   const [showPaymentSuccess, setShowPaymentSuccess] = useState(false);
   const [draftSavedToast, setDraftSavedToast] = useState(false);
   const [isEditDrawerOpen, setIsEditDrawerOpen] = useState(false);
   const [isFullScreen, setIsFullScreen] = useState(false);
+  const [fullScreenSubPage, setFullScreenSubPage] = useState("home");
+  const fullScreenContainerRef = useRef(null);
+
+  useEffect(() => {
+    setFullScreenSubPage("home");
+  }, [templateIdParam]);
+
+  const handleFullScreenNavigate = (page) => {
+    setFullScreenSubPage(page);
+    if (fullScreenContainerRef.current) {
+      fullScreenContainerRef.current.scrollTo({ top: 0, behavior: "smooth" });
+      const iframe = fullScreenContainerRef.current.querySelector("iframe");
+      try {
+        iframe?.contentWindow?.scrollTo({ top: 0, behavior: "smooth" });
+      } catch {}
+    }
+  };
 
   // Close full screen on Escape key
   useEffect(() => {
@@ -62,42 +91,58 @@ function LiveWebsitePreviewContent() {
   }, [isFullScreen]);
 
   const handleSaveAndPreview = (updatedData) => {
-    setFormData(updatedData);
-    if (typeof window !== "undefined") {
-      try {
-        localStorage.setItem(DRAFT_KEY, JSON.stringify(updatedData));
-      } catch (e) {}
-    }
+    const saved = { ...updatedData, _templateId: activeTemplateId };
+    setFormData(saved);
+    saveTemplateDraft(activeTemplateId, saved);
     setIsEditDrawerOpen(false);
     setDraftSavedToast(true);
     setTimeout(() => setDraftSavedToast(false), 2500);
   };
 
-  // Load merchant form data from localStorage
+  const handleAdminDraftUpdate = (updatedDraft) => {
+    const saved = { ...updatedDraft, _templateId: activeTemplateId };
+    setFormData(saved);
+    saveTemplateDraft(activeTemplateId, saved);
+  };
+
+  useEffect(() => {
+    if (searchParams.get("view") === "admin" && activeTemplateId === "template6") {
+      setSurfaceMode("admin");
+    }
+  }, [searchParams, activeTemplateId]);
+
+  // Load merchant form data isolated per template
   useEffect(() => {
     if (typeof window !== "undefined") {
       try {
-        const rawDraft = localStorage.getItem(DRAFT_KEY);
-        if (rawDraft) {
-          const parsed = JSON.parse(rawDraft);
-          setFormData(parsed);
+        const explicitTemplate = searchParams.get("template");
+        let activeTemplateId = explicitTemplate || templateIdParam;
+
+        if (explicitTemplate) {
+          const t = getTemplatePreviewData(explicitTemplate);
+          if (t) setSelectedTemplate(t);
+        } else {
+          const storedTemplate = localStorage.getItem("selected_template");
+          if (storedTemplate) {
+            const parsedTemplate = JSON.parse(storedTemplate);
+            if (parsedTemplate && parsedTemplate.id) {
+              setSelectedTemplate(parsedTemplate);
+              activeTemplateId = parsedTemplate.id;
+            }
+          }
         }
 
-        const storedTemplate = localStorage.getItem("selected_template");
-        if (storedTemplate) {
-          const parsedTemplate = JSON.parse(storedTemplate);
-          if (parsedTemplate && parsedTemplate.id) {
-            setSelectedTemplate(parsedTemplate);
-          }
-        } else if (templateIdParam) {
-          const t = getTemplatePreviewData(templateIdParam);
-          if (t) setSelectedTemplate(t);
+        const draft = loadTemplateDraft(activeTemplateId);
+        if (draft) {
+          setFormData(draft);
+        } else {
+          setFormData(getTemplateFormDefaults(activeTemplateId));
         }
       } catch (err) {
         console.warn("Failed to load business form data in preview:", err);
       }
     }
-  }, [templateIdParam]);
+  }, [searchParams, templateIdParam]);
 
   // Transform form data into the template schema
   const mappedData = mapFormDataToTemplateSchema(
@@ -112,17 +157,13 @@ function LiveWebsitePreviewContent() {
   const displaySubdomain =
     formData?.domainType === "custom" && formData?.customDomain
       ? formData.customDomain
-      : `${formData?.subdomain || "mahalakshmi"}.ajubaju.com`;
+      : mappedData?.domain ||
+        `ajubaju.co.in/${formData?.subdomain || selectedTemplate?.storeName?.toLowerCase().replace(/[^a-z0-9]/g, "") || "shop"}`;
 
   const handleEditBackToForm = () => {
     router.push(
-      `/merchant/mini-website/create?step=7&template=${selectedTemplate?.id || templateIdParam}`
+      `/merchant/mini-website/create?step=6&template=${selectedTemplate?.id || templateIdParam}`
     );
-  };
-
-  const handleSaveDraft = () => {
-    setDraftSavedToast(true);
-    setTimeout(() => setDraftSavedToast(false), 2500);
   };
 
   const handleProceedPayment = () => {
@@ -150,7 +191,7 @@ function LiveWebsitePreviewContent() {
             </Link>
             <ChevronRight size={13} className="text-gray-400 stroke-[2.5]" />
             <Link
-              href={`/merchant/mini-website/create?step=7&template=${selectedTemplate?.id || templateIdParam}`}
+              href={`/merchant/mini-website/create?step=6&template=${selectedTemplate?.id || templateIdParam}`}
               className="hover:text-gray-900 transition-colors"
             >
               Mini Website Setup
@@ -173,16 +214,26 @@ function LiveWebsitePreviewContent() {
             </div>
 
             {/* Viewport Switcher & Preview Mode Pill */}
-            <div className="flex items-center gap-3 shrink-0 self-start md:self-auto">
+            <div className="flex flex-wrap items-center gap-3 shrink-0 self-start md:self-auto">
               <PreviewToggle
                 mode={deviceMode}
                 onChange={(m) => setDeviceMode(m)}
-                onFullScreen={() => setIsFullScreen(true)}
+                onFullScreen={() => {
+                  setFullScreenSubPage("home");
+                  setIsFullScreen(true);
+                }}
+                showSurfaceSwitch={hasAdminPanel}
+                surfaceMode={surfaceMode}
+                onSurfaceChange={(s) => setSurfaceMode(s)}
               />
 
               <div className="flex items-center gap-2 bg-[#fffbeb] border border-amber-200/90 text-amber-900 px-3.5 py-1.5 rounded-xl text-xs font-semibold shadow-2xs">
                 <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
-                <span>Preview Mode · Not Published</span>
+                <span>
+                  {surfaceMode === "admin" && hasAdminPanel
+                    ? "Admin Panel · Live Sync"
+                    : "Preview Mode · Not Published"}
+                </span>
               </div>
             </div>
           </div>
@@ -199,6 +250,10 @@ function LiveWebsitePreviewContent() {
                 mode={deviceMode}
                 customData={mappedData}
                 showStagingFooter={true}
+                surfaceMode={hasAdminPanel ? surfaceMode : "website"}
+                adminDraft={formData}
+                onUpdateDraft={handleAdminDraftUpdate}
+                onSwitchToWebsite={() => setSurfaceMode("website")}
               />
             </section>
 
@@ -254,7 +309,7 @@ function LiveWebsitePreviewContent() {
                       className="text-emerald-600 shrink-0 mt-0.5"
                     />
                     <span>
-                      Selected subdomain:{" "}
+                      Selected store URL:{" "}
                       <code className="text-gray-900 font-semibold bg-gray-100 px-1.5 py-0.5 rounded text-[11px]">
                         {displaySubdomain}
                       </code>
@@ -294,13 +349,8 @@ function LiveWebsitePreviewContent() {
                   </div>
 
                   <div className="flex items-center justify-between">
-                    <span>Custom Subdomain Provisioning</span>
-                    <span className="font-semibold text-gray-900">₹199.00</span>
-                  </div>
-
-                  <div className="flex items-center justify-between">
                     <span>GST (18%)</span>
-                    <span className="font-semibold text-gray-900">₹125.64</span>
+                    <span className="font-semibold text-gray-900">₹90.00</span>
                   </div>
 
                   <div className="border-t border-gray-100 pt-3 flex items-baseline justify-between">
@@ -313,7 +363,7 @@ function LiveWebsitePreviewContent() {
                       </p>
                     </div>
                     <span className="text-2xl font-extrabold text-gray-900">
-                      ₹824.00
+                      ₹589.00
                     </span>
                   </div>
                 </div>
@@ -344,7 +394,7 @@ function LiveWebsitePreviewContent() {
                       </>
                     ) : (
                       <>
-                        <span>Proceed to Pay Processing Fee (₹824)</span>
+                        <span>Proceed to Pay Processing Fee (₹589)</span>
                         <ArrowRight size={16} />
                       </>
                     )}
@@ -357,14 +407,6 @@ function LiveWebsitePreviewContent() {
                   >
                     <Edit3 size={14} className="text-gray-500" />
                     <span>Edit Details (Quick Editor)</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={handleSaveDraft}
-                    className="w-full text-center text-xs text-gray-500 hover:text-gray-800 transition-colors py-1 cursor-pointer"
-                  >
-                    Save Draft & Resume Later
                   </button>
                 </div>
 
@@ -391,11 +433,11 @@ function LiveWebsitePreviewContent() {
 
       <MerchantFooter />
 
-      {/* Draft Saved Toast */}
+      {/* Quick Editor Saved Toast */}
       {draftSavedToast && (
         <div className="fixed bottom-6 right-6 z-50 bg-gray-900 text-white text-xs px-4 py-2.5 rounded-xl shadow-xl flex items-center gap-2 animate-in fade-in slide-in-from-bottom-3">
           <Check size={14} className="text-emerald-400 stroke-[3]" />
-          <span>Draft configuration saved successfully!</span>
+          <span>Website details updated!</span>
         </div>
       )}
 
@@ -436,12 +478,12 @@ function LiveWebsitePreviewContent() {
               <div className="flex justify-between">
                 <span className="text-gray-500">Transaction ID</span>
                 <span className="font-mono font-bold text-gray-800">
-                  TXN-824-{Math.floor(100000 + Math.random() * 900000)}
+                  TXN-589-{Math.floor(100000 + Math.random() * 900000)}
                 </span>
               </div>
               <div className="flex justify-between">
                 <span className="text-gray-500">Amount Paid</span>
-                <span className="font-bold text-emerald-700">₹824.00</span>
+                <span className="font-bold text-emerald-700">₹589.00</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-gray-500">Selected Template</span>
@@ -468,32 +510,64 @@ function LiveWebsitePreviewContent() {
         isOpen={isEditDrawerOpen}
         onClose={() => setIsEditDrawerOpen(false)}
         initialData={formData || {}}
+        templateId={selectedTemplate?.id || templateIdParam}
         onSaveAndPreview={handleSaveAndPreview}
       />
 
       {/* FULL-SIZE / FULL-SCREEN LIVE PREVIEW OVERLAY */}
       {isFullScreen && (
         <div
+          ref={fullScreenContainerRef}
           className={`fixed inset-0 z-[9999] overflow-y-auto selection:bg-[#0e623b] selection:text-white ${
             deviceMode === "mobile"
               ? "bg-slate-200/90 py-10 flex justify-center items-center"
               : "bg-white"
           }`}
         >
-          {/* Floating Control Bar */}
+          {/* Floating Control Bar (bottom-anchored so template header links stay unobstructed) */}
           <aside
             aria-label="Full-Size Preview Bar"
-            className="fixed top-4 right-4 sm:top-5 sm:right-6 z-[10000] flex items-center gap-2 sm:gap-3 bg-gray-950/90 backdrop-blur-md text-white px-3.5 py-2 rounded-2xl shadow-2xl border border-white/10"
+            className="fixed bottom-3 left-1/2 -translate-x-1/2 sm:bottom-5 z-[10000] flex flex-wrap justify-center items-center gap-1.5 sm:gap-3 bg-gray-950/90 backdrop-blur-md text-white px-2.5 sm:px-3.5 py-2 rounded-2xl shadow-2xl border border-white/10 w-[calc(100vw-1.25rem)] sm:w-auto max-w-[95vw]"
           >
-            <div className="flex items-center gap-2 pr-2.5 border-r border-white/20">
+            <div className="hidden sm:flex items-center gap-2 pr-2.5 border-r border-white/20">
               <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              <span className="text-xs font-bold tracking-tight">
+              <span className="text-xs font-bold tracking-tight whitespace-nowrap">
                 {selectedTemplate?.title || "Live Website"}
               </span>
-              <span className="text-[10px] text-gray-400 hidden md:inline">
+              <span className="text-[10px] text-gray-400 hidden md:inline whitespace-nowrap">
                 · 100% Full-Size
               </span>
             </div>
+
+            {/* Surface Switcher for Template 6 inside Full Screen */}
+            {hasAdminPanel && (
+              <div className="flex items-center bg-white/10 rounded-xl p-0.5 text-xs font-medium">
+                <button
+                  type="button"
+                  onClick={() => setSurfaceMode("website")}
+                  className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
+                    surfaceMode === "website"
+                      ? "bg-[#1f284c] text-white font-bold shadow-xs"
+                      : "text-gray-300 hover:text-white"
+                  }`}
+                >
+                  <Globe size={13} />
+                  <span className="hidden sm:inline">Website</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSurfaceMode("admin")}
+                  className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
+                    surfaceMode === "admin"
+                      ? "bg-[#d4a329] text-[#1f284c] font-bold shadow-xs"
+                      : "text-gray-300 hover:text-white"
+                  }`}
+                >
+                  <SlidersHorizontal size={13} />
+                  <span className="hidden sm:inline">Admin</span>
+                </button>
+              </div>
+            )}
 
             {/* Mode Switcher inside Full Screen: Desktop or Mobile */}
             <div className="flex items-center bg-white/10 rounded-xl p-0.5 text-xs font-medium">
@@ -527,7 +601,7 @@ function LiveWebsitePreviewContent() {
             <button
               type="button"
               onClick={() => setIsFullScreen(false)}
-              className="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-3.5 py-1.5 rounded-xl transition-all shadow-md cursor-pointer ml-1"
+              className="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-3.5 py-1.5 rounded-xl transition-all shadow-md cursor-pointer ml-1 whitespace-nowrap"
             >
               <Minimize2 size={13} className="stroke-[2.5]" />
               <span>Exit Full Screen</span>
@@ -538,14 +612,20 @@ function LiveWebsitePreviewContent() {
           <main
             className={`w-full bg-white transition-all duration-300 ${
               deviceMode === "mobile"
-                ? "w-[390px] max-w-[390px] h-[844px] max-h-[calc(100vh-5rem)] rounded-[40px] shadow-2xl border-4 border-gray-900 overflow-hidden flex flex-col"
-                : "min-h-screen"
+                ? "w-full max-w-[390px] h-[844px] max-h-[calc(100vh-5.5rem)] mx-3 rounded-[36px] sm:rounded-[40px] shadow-2xl border-4 border-gray-900 overflow-hidden flex flex-col"
+                : "min-h-screen pb-20"
             }`}
           >
             <TemplateWebsitePreview
               template={selectedTemplate}
               mode={deviceMode}
               customData={mappedData}
+              subPage={fullScreenSubPage}
+              onNavigate={handleFullScreenNavigate}
+              surfaceMode={hasAdminPanel ? surfaceMode : "website"}
+              adminDraft={formData}
+              onUpdateDraft={handleAdminDraftUpdate}
+              onSwitchToWebsite={() => setSurfaceMode("website")}
             />
           </main>
         </div>

@@ -30,16 +30,11 @@ export const FORM_STEPS = [
   },
   {
     step: 5,
-    title: "Offers / Deals",
-    description: "Current offers",
-  },
-  {
-    step: 6,
     title: "Template Customization",
     description: "Slogans, copy & highlights",
   },
   {
-    step: 7,
+    step: 6,
     title: "Website / Domain",
     description: "How to publish",
   },

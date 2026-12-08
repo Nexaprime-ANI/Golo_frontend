@@ -19,8 +19,10 @@ import {
 
 import MerchantNavbar from "../../MerchantNavbar";
 import MerchantFooter from "../../MerchantFooter";
-
-const DRAFT_KEY = "mini_website_form_draft_v1";
+import {
+  getTemplateFormDefaults,
+  loadTemplateDraft,
+} from "../../templates/utils/templateBrandingDefaults";
 
 function DeploymentStatusContent() {
   const router = useRouter();
@@ -37,21 +39,23 @@ function DeploymentStatusContent() {
   useEffect(() => {
     if (typeof window !== "undefined") {
       try {
-        const rawDraft = localStorage.getItem(DRAFT_KEY);
-        if (rawDraft) setFormData(JSON.parse(rawDraft));
-
         const storedTemplate = localStorage.getItem("selected_template");
-        if (storedTemplate) setSelectedTemplate(JSON.parse(storedTemplate));
+        const parsedTemplate = storedTemplate ? JSON.parse(storedTemplate) : null;
+        if (parsedTemplate) setSelectedTemplate(parsedTemplate);
+
+        const activeId = searchParams.get("template") || parsedTemplate?.id || "template1";
+        const draft = loadTemplateDraft(activeId);
+        setFormData(draft || getTemplateFormDefaults(activeId));
       } catch (e) {}
     }
-  }, []);
+  }, [searchParams]);
 
   const merchantName = formData?.businessName || "Mahalakshmi Chembers";
   const category = formData?.businessCategory || "Stationery & Gifts";
   const subdomain =
     formData?.domainType === "custom" && formData?.customDomain
       ? formData.customDomain
-      : `${formData?.subdomain || "mahalakshmi"}.ajubaju.com`;
+      : `ajubaju.co.in/${formData?.subdomain || "mahalakshmi"}`;
 
   const handleManualSyncRefresh = () => {
     setIsRefreshing(true);
@@ -79,7 +83,7 @@ function DeploymentStatusContent() {
   return (
     <div className="min-h-screen bg-[#f8fafc] text-gray-900 font-sans flex flex-col justify-between selection:bg-[#0e623b] selection:text-white">
       {/* 1. Global Navigation */}
-      <MerchantNavbar activeKey="dashboard" />
+      <MerchantNavbar isLayoutNavbar={false} />
 
       {/* 2. Breadcrumbs Bar */}
       <div className="w-full bg-white border-b border-gray-200/90 shadow-2xs">
@@ -90,7 +94,7 @@ function DeploymentStatusContent() {
             </Link>
             <span>&gt;</span>
             <Link
-              href={`/merchant/mini-website/create?step=7&template=${selectedTemplate?.id || templateIdParam}`}
+              href={`/merchant/mini-website/create?step=6&template=${selectedTemplate?.id || templateIdParam}`}
               className="hover:text-gray-900 transition-colors"
             >
               Mini Website Setup
@@ -128,7 +132,7 @@ function DeploymentStatusContent() {
                   </div>
                   <div>
                     <p className="font-bold text-gray-900">1. Processing Fee &amp; Details</p>
-                    <p className="text-gray-400 text-[11px]">Verified (₹824 Paid)</p>
+                    <p className="text-gray-400 text-[11px]">Verified (₹589 Paid)</p>
                   </div>
                 </div>
 
@@ -182,7 +186,7 @@ function DeploymentStatusContent() {
                     MERCHANT DETAILS
                   </span>
                   <p className="font-bold text-gray-900">{merchantName}</p>
-                  <p className="text-[11px] text-gray-400">ID: GOLO-TN-8820</p>
+                  <p className="text-[11px] text-gray-400">ID: AJU-TN-8820</p>
                 </div>
 
                 <div>
@@ -304,7 +308,7 @@ function DeploymentStatusContent() {
                       1. Processing Fee &amp; Merchant Verification
                     </h4>
                     <p className="text-xs text-gray-500 mt-1 leading-relaxed">
-                      Merchant authentication, GSTIN compliance clearance, and processing payment confirmed (₹824 Paid, Ref: GOLO-TX-2025091).
+                      Merchant authentication, GSTIN compliance clearance, and processing payment confirmed (₹589 Paid, Ref: AJU-TX-2025091).
                     </p>
                   </div>
                 </div>

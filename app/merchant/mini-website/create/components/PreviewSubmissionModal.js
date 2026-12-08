@@ -14,8 +14,8 @@ export default function PreviewSubmissionModal({
   if (!isOpen) return null;
 
   const subdomain =
-    formData.domainType === "subdomain"
-      ? `${formData.subdomain || "mahalakshmi"}.ajubaju.com`
+    formData.domainType !== "custom"
+      ? `ajubaju.co.in/${formData.subdomain || "mahalakshmi"}`
       : formData.customDomain || "www.yourbusiness.com";
 
   return (
@@ -77,7 +77,7 @@ export default function PreviewSubmissionModal({
             <span className="text-gray-500 font-medium flex items-center gap-1">
               <Tag size={13} className="text-gray-400" /> Initial Activation
             </span>
-            <span className="font-extrabold text-[#15803d]">₹824 (incl. GST)</span>
+            <span className="font-extrabold text-[#15803d]">₹589 (incl. GST)</span>
           </div>
         </div>
 

@@ -20,11 +20,11 @@ import {
  * when payment succeeds, indicating the request is locked and handed over to CUSTOMER_SUPPORT_REVIEW.
  */
 export default function PaymentSuccessConfirmation({
-  transactionId = "GOLO-TXN-84920",
+  transactionId = "AJU-TXN-84920",
   utrNumber = "UTR-928103847291",
-  amountFormatted = "₹824.00",
+  amountFormatted = "₹589.00",
   storeName = "Mahalakshmi Chambers",
-  subdomain = "mahalakshmi.ajubaju.com",
+  subdomain = "ajubaju.co.in/mahalakshmi",
   templateName = "Stationery & Gifts",
   paymentMode = "UPI Instant",
   onDownloadInvoice,

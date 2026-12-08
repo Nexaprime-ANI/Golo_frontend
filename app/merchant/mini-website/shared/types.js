@@ -15,7 +15,7 @@
  * @property {Object} [socialLinks]
  * @property {Array<{id: string, name: string, price: string|number, description?: string, image?: string}>} [products]
  * @property {Array<{id: string, title: string, validity: string, description?: string, image?: string}>} [offers]
- * @property {"golo" | "custom"} domainType
+ * @property {"ajubaju" | "custom"} domainType
  * @property {string} subdomain
  * @property {string} [customDomain]
  */
@@ -47,7 +47,8 @@
  */
 
 export const STORAGE_KEYS = {
-  DRAFT: "mini_website_form_draft_v1",
+  DRAFT_PREFIX: "mini_website_form_draft_",
+  LEGACY_DRAFT: "mini_website_form_draft_v1",
   SELECTED_TEMPLATE: "selected_template",
   SELECTED_TEMPLATE_ID: "selected_template_id",
   STAGE1_PAYMENT: "mini_website_payment_record_v1",
@@ -68,7 +69,7 @@ export const DEFAULT_MERCHANT_DATA = {
   address: "124 Market Road, Near Bus Stand, Kolhapur",
   location: "Laxmipuri, Kolhapur",
   subdomain: "mahalakshmi",
-  domainType: "golo",
+  domainType: "ajubaju",
   templateCustomization: {
     heroHeadline: "Jumbo Stationary",
     heroBtnText: "Explore All Our Products",
